@@ -1,0 +1,3 @@
+/* The modern template loads assets/modern.css itself; this file exists because SLiMS
+   stores "<theme>/style.css" as the theme stylesheet path. */
+@import url("assets/modern.css");

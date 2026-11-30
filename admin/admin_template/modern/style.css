@@ -1,0 +1,198 @@
+/* ==========================================================================
+   SLiMS "Modern" admin template
+   Loaded after the default admin stylesheet: it replaces the layout (sidebar,
+   top bar, footer) and gives the existing SLiMS admin pages the same look as
+   the new pages (white cards, blue primary buttons, Inter font).
+   ========================================================================== */
+
+:root {
+    --ux-side: #1b4a87;
+    --ux-side-active: #2563b5;
+    --ux-side-accent: #6cc4ff;
+    --ux-side-text: #e9f0f9;
+    --ux-side-muted: #b8cbe3;
+    --ux-navy: #17437c;
+    --ux-blue: #2263b2;
+    --ux-blue-hover: #1b559c;
+    --ux-link: #1f5fae;
+    --ux-ink: #1f2328;
+    --ux-text: #3c434c;
+    --ux-muted: #5f6670;
+    --ux-line: #dcdfe4;
+    --ux-line-soft: #e8eaed;
+    --ux-bg: #f5f5f6;
+    --ux-ok-bg: #e5f4e8;
+    --ux-ok-ink: #1d6b35;
+    --ux-bad-bg: #fde9ec;
+    --ux-bad-ink: #b3202f;
+    --ux-radius: 6px;
+    --ux-side-w: 224px;
+    --ux-font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------- base ---------- */
+body.ux-admin {
+    font: 14.5px/1.55 var(--ux-font);
+    color: var(--ux-text);
+    background: var(--ux-bg);
+    margin: 0;
+}
+.ux-admin h1, .ux-admin h2, .ux-admin h3, .ux-admin h4, .ux-admin h5, .ux-admin h6 { font-family: var(--ux-font); color: var(--ux-ink); }
+.ux-admin a { color: var(--ux-link); }
+.ux-admin .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+.ux-admin :focus-visible { outline: 2px solid var(--ux-blue); outline-offset: 2px; }
+
+/* ---------- sidebar ---------- */
+.ux-sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 40;
+    width: var(--ux-side-w);
+    background: var(--ux-side);
+    color: var(--ux-side-text);
+    display: flex; flex-direction: column;
+}
+.ux-side-brand { display: flex; align-items: center; gap: 14px; padding: 24px 24px 22px; margin: 0 24px 0 0; border-bottom: 1px solid rgba(255,255,255,.18); margin-left: 24px; padding-left: 0; padding-right: 0; text-decoration: none !important; }
+.ux-side-logo { width: 28px; height: 28px; color: #fff; flex: none; }
+.ux-side-name { display: block; color: #fff; font-size: 17.5px; font-weight: 600; line-height: 1.2; }
+.ux-side-sub { display: block; color: var(--ux-side-text); font-size: 10.5px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; margin-top: 4px; }
+.ux-side-scroll { flex: 1; overflow-y: auto; padding: 0 12px 12px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
+.ux-side-heading { color: var(--ux-side-muted); font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 28px 12px 12px; }
+.ux-side-heading-more { padding-top: 22px; }
+.ux-nav-list { list-style: none; margin: 0; padding: 0; }
+.ux-nav-item + .ux-nav-item { margin-top: 6px; }
+.ux-nav-link {
+    position: relative; display: flex; align-items: center; gap: 16px;
+    padding: 9px 12px; min-height: 42px;
+    color: var(--ux-side-text) !important; font-size: 15px; font-weight: 400;
+    border-radius: 4px; text-decoration: none !important;
+}
+.ux-nav-link:hover { background: rgba(255,255,255,.08); }
+.ux-nav-icon { width: 21px; height: 21px; flex: none; }
+.ux-nav-item.is-active > .ux-nav-link { background: var(--ux-side-active); color: #fff !important; font-weight: 600; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.ux-nav-item.is-active > .ux-nav-link::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--ux-side-accent); }
+
+/* pages of the open module (SLiMS submenu) */
+.ux-subnav { margin: 6px 0 10px 24px; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.18); }
+.ux-subnav .subMenuHeader { color: var(--ux-side-muted); font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 12px 8px 4px; }
+.ux-subnav .subMenuHeader:first-child { padding-top: 4px; }
+.ux-subnav .subMenuItem { display: block; color: var(--ux-side-text) !important; font-size: 13.5px; padding: 5px 8px; border-radius: 4px; text-decoration: none !important; line-height: 1.35; }
+.ux-subnav .subMenuItem:hover { background: rgba(255,255,255,.08); }
+.ux-subnav .subMenuItem.curModuleLink { background: rgba(255,255,255,.14); color: #fff !important; font-weight: 600; }
+
+.ux-side-foot { border-top: 1px solid rgba(255,255,255,.18); margin: 0 24px; padding: 18px 0 20px; }
+.ux-side-foot-link { display: flex; align-items: center; gap: 12px; white-space: nowrap; color: var(--ux-side-text) !important; font-size: 14px; padding: 8px 0; text-decoration: none !important; }
+.ux-side-foot-link:hover { color: #fff !important; text-decoration: underline !important; }
+.ux-side-version { color: var(--ux-side-muted); font-size: 12px; margin-top: 30px; }
+
+/* ---------- top bar and content ---------- */
+.ux-shell { margin-left: var(--ux-side-w); min-height: 100vh; display: flex; flex-direction: column; }
+.ux-topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 16px;
+    min-height: 71px; padding: 0 32px;
+    background: #fff; border-bottom: 1px solid var(--ux-line-soft);
+}
+.ux-side-toggle { display: none; background: none; border: 1px solid var(--ux-line); border-radius: var(--ux-radius); padding: 6px 8px; color: var(--ux-ink); }
+.ux-side-toggle svg { width: 20px; height: 20px; display: block; }
+.ux-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 22px; font-size: 14.5px; white-space: nowrap; overflow: hidden; }
+.ux-crumbs a { color: var(--ux-muted) !important; text-decoration: none !important; }
+.ux-crumbs a:hover { color: var(--ux-ink) !important; }
+.ux-crumb-sep { color: #9aa1a9; }
+.ux-crumb-current { color: var(--ux-ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.ux-topbar-right { display: flex; align-items: center; gap: 24px; }
+.ux-sample-badge { background: #eef2f6; color: var(--ux-muted); font-size: 11px; font-weight: 500; padding: 5px 30px 5px 10px; border-radius: 4px; }
+.ux-user { border-left: 1px solid var(--ux-line); padding-left: 24px; }
+.ux-user-btn { display: flex; align-items: center; gap: 28px; background: none; border: 0; padding: 4px 0; text-align: left; cursor: pointer; }
+.ux-user-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 120px; }
+.ux-user-name { color: var(--ux-ink); font-size: 14px; font-weight: 600; }
+.ux-user-role { color: var(--ux-muted); font-size: 12px; }
+.ux-user-caret { width: 14px; height: 14px; color: var(--ux-muted); margin-left: 70px; }
+.ux-user-menu { font-size: 14px; min-width: 220px; }
+.ux-user-menu .dropdown-item { color: var(--ux-ink); padding: 8px 16px; }
+
+body.ux-admin #mainContent.ux-main {
+    margin: 0; flex: 1 0 auto; overflow: visible;
+    background: transparent; min-height: 0;
+    padding: 30px 32px 40px;
+    min-width: 0; overflow-x: auto;   /* wide data tables scroll instead of spilling out */
+}
+.ux-admin .loader { position: fixed; top: 71px; left: var(--ux-side-w); width: calc(100% - var(--ux-side-w)); }
+.ux-admin .loader > div { background-color: var(--ux-blue); height: 2px; }
+
+body.ux-admin footer.ux-footer { margin: 0; padding: 18px 32px 16px; border-top: 0; color: var(--ux-muted); font-size: 13px; }
+.ux-footer-row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ux-legal { font-size: 11px; color: #9aa1a9; margin-top: 6px; }
+
+/* help panel */
+.ux-help-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; width: min(440px, 100%); background: #fff; border-left: 1px solid var(--ux-line); box-shadow: -8px 0 24px rgba(15,30,60,.12); display: flex; flex-direction: column; }
+.ux-help-panel[hidden] { display: none; }
+.ux-help-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--ux-line-soft); }
+.ux-help-close { background: none; border: 0; font-size: 26px; line-height: 1; color: var(--ux-muted); cursor: pointer; }
+.ux-help-body { padding: 18px 20px; overflow-y: auto; font-size: 14px; }
+.ux-help-body img { max-width: 100%; }
+
+/* phones and tablets: sidebar slides in */
+.ux-backdrop { position: fixed; inset: 0; background: rgba(10, 25, 50, .4); z-index: 35; }
+.ux-backdrop[hidden] { display: none; }
+@media (max-width: 960px) {
+    .ux-sidebar { transform: translateX(-100%); transition: transform .2s ease; }
+    body.ux-side-open .ux-sidebar { transform: none; }
+    .ux-shell { margin-left: 0; }
+    .ux-side-toggle { display: inline-flex; }
+    .ux-topbar { padding: 0 16px; }
+    .ux-admin .loader { left: 0; width: 100%; }
+    body.ux-admin #mainContent.ux-main { padding: 20px 16px 32px; }
+    .ux-sample-badge { display: none; }
+    .ux-user { border-left: 0; padding-left: 0; }
+    .ux-user-text { min-width: 0; }
+    .ux-user-caret { margin-left: 8px; }
+    .ux-crumbs > a, .ux-crumb-sep { display: none; }
+}
+
+/* ==========================================================================
+   Existing SLiMS admin pages
+   ========================================================================== */
+.ux-admin .menuBox { background: transparent; margin-bottom: 18px; }
+.ux-admin .menuBoxInner { background: #fff; border: 1px solid var(--ux-line); border-radius: var(--ux-radius); padding: 4px 6px 8px; }
+.ux-admin .per_title { padding: 18px 20px 6px; border-bottom: 0; }
+.ux-admin .per_title h2 { font-size: 24px; font-weight: 600; color: var(--ux-ink); margin: 0; }
+.ux-admin .sub_section { padding: 10px 20px 12px; }
+.ux-admin .sub_section .btn-group { top: 18px; right: 20px; }
+.ux-admin .infoBox { background: #eef5fc; color: var(--ux-navy); border: 0; border-radius: var(--ux-radius); padding: 10px 16px; margin: 10px 0; font-size: 14px; }
+.ux-admin .errorBox, .ux-admin .alert-danger { background: var(--ux-bad-bg); color: var(--ux-bad-ink); border: 0; border-radius: var(--ux-radius); }
+.ux-admin .alert-success { background: var(--ux-ok-bg); color: var(--ux-ok-ink); border: 0; }
+
+.ux-admin .btn { border-radius: var(--ux-radius); font-size: 14px; font-weight: 500; }
+.ux-admin .btn-primary, .ux-admin .btn-success, .ux-admin input[type=submit].s-btn, .ux-admin .s-btn.btn-default[type=submit] {
+    background: var(--ux-blue); border-color: var(--ux-blue); color: #fff;
+}
+.ux-admin .btn-primary:hover, .ux-admin .btn-success:hover { background: var(--ux-blue-hover); border-color: var(--ux-blue-hover); }
+.ux-admin .btn-default, .ux-admin .btn-secondary { background: #fff; color: var(--ux-link); border: 1px solid var(--ux-line); }
+.ux-admin .btn-default:hover, .ux-admin .btn-secondary:hover { background: #fff; color: var(--ux-blue-hover); border-color: var(--ux-link); }
+.ux-admin .btn-info, .ux-admin .btn-outline-secondary, .ux-admin .btn-light { background: #fff; color: var(--ux-link); border: 1px solid var(--ux-line); }
+.ux-admin .btn-info:hover, .ux-admin .btn-outline-secondary:hover, .ux-admin .btn-light:hover { background: #fff; color: var(--ux-blue-hover); border-color: var(--ux-link); }
+.ux-admin .btn-danger { background: #c4314b; border-color: #c4314b; }
+.ux-admin .form-control { border-color: var(--ux-line); border-radius: 3px; font-size: 14.5px; color: var(--ux-ink); }
+.ux-admin .form-control:focus { border-color: var(--ux-blue); box-shadow: 0 0 0 3px rgba(34, 99, 178, .15); }
+
+/* data lists */
+.ux-admin #dataList, .ux-admin table.s-table { background: #fff; border-radius: var(--ux-radius); }
+.ux-admin .dataListHeader td, .ux-admin .dataListHeader th { background: #f3f4f6 !important; color: var(--ux-ink) !important; font-weight: 600; text-transform: none !important; font-size: 13.5px; border: 0 !important; }
+.ux-admin .dataListHeader a { color: var(--ux-ink) !important; }
+.ux-admin #dataList td { border-color: var(--ux-line-soft) !important; font-size: 14px; }
+.ux-admin .alterCell, .ux-admin .alterCell2 { background: #fff !important; }
+.ux-admin #dataList tr:hover td { background: #f8fafc !important; }
+.ux-admin .pagingList a, .ux-admin .pagingList b { background: #fff; color: var(--ux-link); border: 1px solid var(--ux-line); font-weight: 500; }
+.ux-admin .pagingList b { background: var(--ux-blue); color: #fff; border-color: var(--ux-blue); }
+.ux-admin .pagingList a:hover { background: #fff; color: var(--ux-blue-hover); border-color: var(--ux-link); }
+.ux-admin .editLink { color: var(--ux-link) !important; }
+
+/* forms built by SLiMS (label column + field column) */
+.ux-admin #mainForm, .ux-admin form#mainForm table { background: #fff; }
+.ux-admin #mainContent > form, .ux-admin #mainContent .s-form { background: #fff; border-radius: var(--ux-radius); }
+.ux-admin table.table-borderless td, .ux-admin #mainForm td { font-size: 14.5px; }
+.ux-admin .nav-tabs .nav-link { font-size: 14px; color: var(--ux-muted); }
+.ux-admin .nav-tabs .nav-link.active { color: var(--ux-navy); font-weight: 600; }
+
+/* dashboard */
+.ux-admin .s-dashboard { min-height: 0; }
+.ux-admin .s-widget, .ux-admin .s-dashboard .panel, .ux-admin .s-dashboard .card { border-radius: var(--ux-radius); }

@@ -28,6 +28,7 @@ plugins/*
 !plugins/read_counter/
 
 template/*
+!template/modern/
 
 # Windows image file caches
 Thumbs.db

@@ -448,21 +448,21 @@ HTML;
         // get title and set it to public record_title property
         $this->record_title = $this->record_detail['title'];
         $this->metadata = '<link rel="schema.DC" href="http://purl.org/dc/elements/1.1/" />';
-        $this->metadata .= '<meta name="DC.title" content="'.$this->record_title.'" />';
-        $this->metadata .= '<meta name="DC.identifier" content="'.$this->record_detail['isbn_issn'].'" />';
-        $this->metadata .= '<meta name="DC.format" content="'.$this->record_detail['gmd_name'].'" />';
-        $this->metadata .= '<meta name="DC.type" content="'.$this->record_detail['gmd_name'].'" />';
-        $this->metadata .= '<meta name="DC.language" content="'.$this->record_detail['language_name'].'" />';
-        $this->metadata .= '<meta name="DC.publisher" content="'.$this->record_detail['publisher_name'].'" />';
-        $this->metadata .= '<meta name="DC.date" content="'.$this->record_detail['publish_year'].'" />';
-        $this->metadata .= '<meta name="DC.coverage" content="'.$this->record_detail['publish_place'].'" />';
-        $this->metadata .= '<meta name="DC.description" content="'.strip_tags($this->record_detail['notes']).'" />';
-        $this->metadata .= '<meta name="Physical Description" content="'.$this->record_detail['collation'].'" />';
-        $this->metadata .= '<meta name="Statement of Responsibility" content="'.$this->record_detail['sor'].'" />';
-        $this->metadata .= '<meta name="Classification" content="'.$this->record_detail['classification'].'" />';
-        $this->metadata .= '<meta name="Series Title" content="'.$this->record_detail['series_title'].'" />';
-        $this->metadata .= '<meta name="Edition" content="'.$this->record_detail['edition'].'" />';
-        $this->metadata .= '<meta name="Call Number" content="'.$this->record_detail['call_number'].'" />';
+        $this->metadata .= '<meta name="DC.title" content="'.htmlspecialchars((string)$this->record_title, ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="DC.identifier" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['isbn_issn']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="DC.format" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['gmd_name']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="DC.type" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['gmd_name']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="DC.language" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['language_name']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="DC.publisher" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['publisher_name']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="DC.date" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['publish_year']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="DC.coverage" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['publish_place']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="DC.description" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['notes']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="Physical Description" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['collation']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="Statement of Responsibility" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['sor']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="Classification" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['classification']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="Series Title" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['series_title']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="Edition" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['edition']), ENT_QUOTES).'" />';
+        $this->metadata .= '<meta name="Call Number" content="'.htmlspecialchars(strip_tags((string)$this->record_detail['call_number']), ENT_QUOTES).'" />';
 
         // get the authors data
         $authors = '';
@@ -471,7 +471,7 @@ HTML;
         $this->metadata .= '<meta name="DC.creator" content="';
         foreach ($this->record_detail['authors'] as $data) {
           $authors .= '<a href="?author='.urlencode('"'.$data['author_name'].'"').'&search=Search" title="'.__('Click to view others documents with this author').'">'.$data['author_name']."</a> - ".__($data['authority_type'])."<br />";
-          $this->metadata .= $data['author_name'].'; ';
+          $this->metadata .= htmlspecialchars((string)$data['author_name'], ENT_QUOTES).'; ';
         }
         $this->metadata .= '" />';
         $this->record_detail['authors'] = $authors;
@@ -482,7 +482,7 @@ HTML;
         $this->metadata .= '<meta name="DC.subject" content="';
         foreach ($this->record_detail['subjects'] as $data) {
             $topics .= '<a href="?subject='.urlencode('"'.$data['topic'].'"').'&search=Search" title="'.__('Click to view others documents with this subject').'">'.$data['topic']."</a><br />";
-            $this->metadata .= $data['topic'].'; ';
+            $this->metadata .= htmlspecialchars((string)$data['topic'], ENT_QUOTES).'; ';
         }
         $this->metadata .= '" />';
         $this->record_detail['subjects'] = $topics;

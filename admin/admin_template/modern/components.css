@@ -1,0 +1,111 @@
+/* ==========================================================================
+   SLiMS "Modern" admin - page components
+   Used by the simplified cataloguing pages (Add book, Add physical copy,
+   Book details). Loaded by the modern admin template and by those pages
+   themselves, so they also look right with the other admin templates.
+   ========================================================================== */
+
+.ux-quick {
+    --ux-side: #1b4a87;
+    --ux-side-active: #2563b5;
+    --ux-side-accent: #6cc4ff;
+    --ux-side-text: #e9f0f9;
+    --ux-side-muted: #b8cbe3;
+    --ux-navy: #17437c;
+    --ux-blue: #2263b2;
+    --ux-blue-hover: #1b559c;
+    --ux-link: #1f5fae;
+    --ux-ink: #1f2328;
+    --ux-text: #3c434c;
+    --ux-muted: #5f6670;
+    --ux-line: #dcdfe4;
+    --ux-line-soft: #e8eaed;
+    --ux-bg: #f5f5f6;
+    --ux-ok-bg: #e5f4e8;
+    --ux-ok-ink: #1d6b35;
+    --ux-bad-bg: #fde9ec;
+    --ux-bad-ink: #b3202f;
+    --ux-radius: 6px;
+    --ux-side-w: 224px;
+    --ux-font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.ux-quick { font-family: var(--ux-font); color: var(--ux-text); }
+.ux-quick h1, .ux-quick h2, .ux-quick h3 { font-family: var(--ux-font); }
+.ux-quick *, .ux-quick *::before, .ux-quick *::after { box-sizing: border-box; }
+.ux-page-head { margin: 0 0 22px; }
+.ux-page-title { font-size: 31px; font-weight: 600; color: var(--ux-ink); margin: 0 0 20px; letter-spacing: -.01em; line-height: 1.2; }
+.ux-page-lead { color: var(--ux-muted); font-size: 15.5px; margin: 0; }
+.ux-card { background: #fff; border: 1px solid var(--ux-line); border-radius: var(--ux-radius); }
+.ux-panel { padding: 24px 28px 26px; }
+.ux-panel + .ux-panel { margin-top: 24px; }
+.ux-panel-title { font-size: 20px; font-weight: 600; color: var(--ux-ink); margin: 0 0 14px; }
+
+.ux-btn, .ux-admin .btn {
+    font-family: var(--ux-font);
+}
+.ux-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 22px;
+    font-size: 15px; font-weight: 500; line-height: 1;
+    border-radius: var(--ux-radius); border: 1px solid transparent; cursor: pointer;
+    text-decoration: none !important; white-space: nowrap;
+}
+.ux-btn-primary { background: var(--ux-blue); color: #fff !important; }
+.ux-btn-primary:hover { background: var(--ux-blue-hover); }
+.ux-btn-outline { background: #fff; color: var(--ux-link) !important; border-color: var(--ux-line); }
+.ux-btn-outline:hover { border-color: var(--ux-link); }
+.ux-btn-sm { min-height: 34px; padding: 0 14px; font-size: 14px; }
+.ux-actions { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.ux-link { color: var(--ux-link) !important; font-weight: 500; }
+
+/* form grid like the design: two columns of labelled fields */
+.ux-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 34px; }
+@media (max-width: 860px) { .ux-form-grid { grid-template-columns: 1fr; } }
+.ux-field { margin-bottom: 12px; min-width: 0; }
+.ux-field-full { grid-column: 1 / -1; }
+.ux-field > label { display: block; font-size: 15px; font-weight: 500; color: var(--ux-ink); margin: 0 0 8px; }
+.ux-field .ux-req { color: var(--ux-bad-ink); }
+.ux-input, .ux-select, .ux-textarea {
+    width: 100%; height: 44px; padding: 0 17px;
+    font: 15.5px var(--ux-font); color: var(--ux-ink);
+    background: #fff; border: 1px solid var(--ux-line); border-radius: 3px;
+}
+.ux-textarea { height: auto; min-height: 44px; padding: 10px 17px; resize: vertical; }
+.ux-select { padding-right: 36px; -webkit-appearance: none; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235f6670' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.ux-input::placeholder, .ux-textarea::placeholder { color: #7b828b; }
+.ux-input:focus, .ux-select:focus, .ux-textarea:focus { outline: none; border-color: var(--ux-blue); box-shadow: 0 0 0 3px rgba(34, 99, 178, .15); }
+.ux-input[readonly] { background: #f7f8f9; }
+.ux-input-file { padding: 9px 12px; font-size: 14px; }
+.ux-hint { font-size: 12.5px; color: var(--ux-muted); margin-top: 5px; }
+.ux-form-actions { display: flex; gap: 16px; margin-top: 8px; flex-wrap: wrap; }
+.ux-form-actions .ux-btn { min-height: 44px; }
+
+.ux-alert { border-radius: var(--ux-radius); padding: 13px 18px; margin: 0 0 20px; font-size: 14px; }
+.ux-alert strong { display: block; font-weight: 600; margin-bottom: 2px; }
+.ux-alert-danger { background: var(--ux-bad-bg); color: var(--ux-bad-ink); }
+.ux-alert-success { background: var(--ux-ok-bg); color: var(--ux-ok-ink); }
+.ux-alert ul { margin: 4px 0 0 18px; padding: 0; }
+
+/* book details */
+.ux-book-title { font-size: 26px; font-weight: 600; color: var(--ux-navy) !important; margin: 0 0 14px; line-height: 1.25; }
+.ux-book-line { color: var(--ux-ink); font-size: 16px; margin: 0 0 12px; }
+.ux-book-line .ux-sep { display: inline-block; width: 1px; height: 18px; background: var(--ux-ink); margin: 0 18px; vertical-align: -3px; }
+.ux-book-head .ux-actions { margin-top: 18px; }
+
+.ux-table-wrap { overflow-x: auto; }
+.ux-table { width: 100%; border-collapse: separate; border-spacing: 0 0; font-size: 15px; }
+.ux-table thead th { background: #f3f4f6; color: var(--ux-ink); font-weight: 600; text-align: left; padding: 15px 0 15px 0; }
+.ux-table thead th:first-child { padding-left: 0; }
+.ux-table tbody td { padding: 20px 0; border-bottom: 1px solid var(--ux-line-soft); color: var(--ux-ink); }
+.ux-table tbody tr td:first-child, .ux-table thead th:first-child { padding-left: 0; }
+.ux-table tbody tr { box-shadow: inset 0 -1px 0 var(--ux-line-soft); }
+.ux-table .ux-col-action a { color: var(--ux-link) !important; }
+.ux-table-foot { display: flex; gap: 14px; align-items: center; color: var(--ux-muted); font-size: 14.5px; margin-top: 16px; flex-wrap: wrap; }
+.ux-table-foot a { color: var(--ux-muted) !important; }
+.ux-status-loan { color: #8a5300; }
+.ux-status-muted { color: var(--ux-muted); }
+.ux-empty-row { color: var(--ux-muted); padding: 18px 0; }
+
+
+/* with the other admin templates the content area has no padding of its own */
+body:not(.ux-admin) .ux-quick { padding: 20px 24px 32px; }

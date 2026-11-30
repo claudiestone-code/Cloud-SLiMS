@@ -1056,6 +1056,8 @@ if ($is_member_login) :
             }
             elseif ($key = flash()->includes('wrong_password','csrf_failed','empty_field','captchaInvalid'))
             {
+                // keep the text for templates that draw their own login form
+                $opac->login_error = flash()->get($key)['message'] ?? '';
                 flash()->danger($key);
             }
             ?>

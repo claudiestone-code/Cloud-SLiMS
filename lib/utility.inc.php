@@ -224,6 +224,13 @@ class utility
 
     public static function haveAccess($id)
     {
+        // newer menu entries that share the permission of an existing entry,
+        // so staff groups created earlier can use them without being edited
+        $aliases = [
+            'bibliography.book-add' => 'bibliography.bibliography-add',
+            'bibliography.copy-add' => 'bibliography.item-list',
+        ];
+        $id = $aliases[$id] ?? $id;
         $module = explode('.', $id)[0];
         // check if user has permission for the current url
         return in_array($id, $_SESSION['priv'][$module]['menus'] ?? []);

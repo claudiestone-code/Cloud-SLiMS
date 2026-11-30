@@ -222,6 +222,8 @@ $_uname = (isset($_COOKIE['uname'])) ? trim($_COOKIE['uname']) : '';
         <?php
         } else {
             if ($key = flash()->includes('wrong_password', 'csrf_failed', 'empty_field', 'captchaInvalid')) {
+                // keep the text for templates that draw their own login form
+                $login_error = flash()->get($key)['message'] ?? '';
                 flash()->danger($key);
             }
         ?>

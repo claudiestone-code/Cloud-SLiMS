@@ -26,9 +26,11 @@ do_checkIP('smc-bibliography');
 
 $menu['bibliography.header-bibliography'] = array('Header', __('BIBLIOGRAPHIC'));
 $menu['bibliography.bibliography-list'] = array(__('Bibliographic List'), MWB.'bibliography/index.php', __('Show Existing Bibliographic Data'));
+$menu['bibliography.book-add'] = array(__('Add book'), MWB.'bibliography/book_add.php', __('Add a book with the short form (title, author, ISBN, category...)'));
 $menu['bibliography.bibliography-add'] = array(__('Add New Bibliography'), MWB.'bibliography/index.php?action=detail', __('Add New Bibliographic Data/Catalog'));
 $menu['bibliography.header-items'] = array('Header', __('ITEMS'));
 $menu['bibliography.item-list'] = array(__('Item List'), MWB.'bibliography/item.php', __('Show List of Library Items'));
+$menu['bibliography.copy-add'] = array(__('Add physical copy'), MWB.'bibliography/copy_add.php', __('Register a physical copy (barcode, shelf, condition) of a book'));
 $menu['bibliography.checkout-items'] = array(__('Checkout Items'), MWB.'bibliography/checkout_item.php', __('Show List of Checkout Items'));
 $menu['bibliography.header-copy-cataloguing'] = array('Header', __('COPY CATALOGUING'));
 $menu['bibliography.marc-sru'] = array(__('MARC SRU'), MWB.'bibliography/marcsru.php', __('Grab Bibliographic Data from Other MARC Services'));

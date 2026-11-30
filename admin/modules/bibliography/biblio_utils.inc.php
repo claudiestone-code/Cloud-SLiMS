@@ -222,6 +222,10 @@ function showTitleAuthors($obj_db, $array_data)
                   </div>';
     $_labels = $array_data[2];
   }
+  // link to the book details page (title information and physical copies)
+  if (is_numeric($array_data[0])) {
+    $_output .= '<a class="badge badge-light ux-details-link" href="' . MWB . 'bibliography/book_detail.php?id=' . (int)$array_data[0] . '">' . __('Book details') . '</a>&nbsp;';
+  }
   // check for opac hide flag
   if ($_opac_hide) {
     $_output .= '<div class="badge badge-dark" title="' . __('Hidden in OPAC') . '">' . __('Hidden in OPAC') . '</div>&nbsp;';
