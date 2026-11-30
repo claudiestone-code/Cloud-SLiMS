@@ -185,7 +185,8 @@ class Validator
         $statement->bindValue(':selector', $selector);
         $statement->execute();
 
-        return $statement->fetch(\PDO::FETCH_ASSOC);
+        // fetch() gives false for an expired token; the return type is ?array
+        return $statement->fetch(\PDO::FETCH_ASSOC) ?: null;
     }
 
     /**
@@ -294,6 +295,19 @@ class Validator
         }
 
         return false;
+    }
+
+    /**
+     * Check the "remember me" cookie without touching the current session.
+     * Used by the public login page, which runs in the public (OPAC) session
+     * and must not decide on its own that a staff member is logged in.
+     *
+     * @return boolean
+     */
+    function hasValidRememberMe(): bool
+    {
+        $token = filter_input(INPUT_COOKIE, 'remember_me', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        return $token && $this->isTokenValid($token) && $this->findUserByToken($token) !== null;
     }
 
     /**

@@ -65,8 +65,19 @@ if ($sysconf['https_enable']) {
     simbio_security::doCheckHttps($sysconf['https_port']);
 }
 
-// check if session browser cookie already exists
-if ($logon->isUserLoggedIn()) {
+// The public site and the library administration use two different sessions.
+// Staff data must never be kept in the public session: older versions copied it
+// there (via "remember me"). After a logout or a session timeout the admin area
+// then rejected the user and sent them here, while this page still saw that old
+// data and sent them straight back -> an endless "not authorized" loop.
+foreach (['uid', 'uname', 'realname', 'groups', 'upict', '2fa', 'template', 'priv', 'checksum',
+          'logintime', 'temp_loan', 'biblioAuthor', 'biblioTopic', 'biblioAttach',
+          'holiday_dayname', 'holiday_date', 'remember_me'] as $staff_key) {
+    unset($_SESSION[$staff_key]);
+}
+
+// only a valid "remember me" token (checked again by the admin area) skips the login form
+if ($logon->hasValidRememberMe()) {
     redirect()->to('admin/index.php');
 }
 
