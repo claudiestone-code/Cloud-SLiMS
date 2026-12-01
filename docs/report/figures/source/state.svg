@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b4656"/>
+    </marker>
+  </defs>
+  <style>
+    .st { fill: #e7f0fa; stroke: #1b4a87; stroke-width: 1.6; }
+    .sn { font-size: 16px; font-weight: bold; fill: #1f2328; text-anchor: middle; }
+    .ln { stroke: #3b4656; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+    .lb { font-size: 13.5px; fill: #1f2328; }
+    .lc { font-size: 13.5px; fill: #1f2328; text-anchor: middle; }
+  </style>
+  <rect width="1120" height="560" fill="#fff"/>
+
+  <!-- start -->
+  <circle cx="40" cy="220" r="11" fill="#1f2328"/>
+  <path class="ln" d="M51,220 L128,220"/>
+  <text class="lc" x="88" y="250">copy</text><text class="lc" x="88" y="267">registered</text>
+
+  <!-- states -->
+  <rect class="st" x="130" y="195" width="160" height="50" rx="22"/><text class="sn" x="210" y="226">Available</text>
+  <rect class="st" x="400" y="195" width="180" height="50" rx="22"/><text class="sn" x="490" y="226">In loan session</text>
+  <rect class="st" x="690" y="195" width="150" height="50" rx="22"/><text class="sn" x="765" y="226">On loan</text>
+  <rect class="st" x="950" y="195" width="150" height="50" rx="22"/><text class="sn" x="1025" y="226">Returned</text>
+  <rect class="st" x="690" y="400" width="150" height="50" rx="22"/><text class="sn" x="765" y="431">Overdue</text>
+  <rect class="st" x="40" y="400" width="160" height="50" rx="22"/><text class="sn" x="120" y="431">Not for loan</text>
+  <rect class="st" x="250" y="400" width="160" height="50" rx="22"/><text class="sn" x="330" y="431">Missing</text>
+
+  <!-- Available -> In loan session -->
+  <path class="ln" d="M290,212 L398,212"/>
+  <text class="lc" x="345" y="168">barcode scanned</text><text class="lc" x="345" y="185">for a member</text>
+  <!-- In loan session -> Available -->
+  <path class="ln" d="M400,232 C360,290 320,290 292,236"/>
+  <text class="lb" x="420" y="285">removed, or a check</text><text class="lb" x="420" y="302">fails (nothing saved)</text>
+  <!-- In loan session -> On loan -->
+  <path class="ln" d="M580,220 L688,220"/>
+  <text class="lc" x="634" y="185">Finish</text><text class="lc" x="634" y="202">Transaction</text>
+  <!-- On loan self loop -->
+  <path class="ln" d="M740,195 C720,140 810,140 790,193"/>
+  <text class="lc" x="765" y="128">loan extended (new due date)</text>
+  <!-- On loan -> Returned -->
+  <path class="ln" d="M840,220 L948,220"/>
+  <text class="lc" x="894" y="202">returned on time</text>
+  <!-- On loan -> Overdue -->
+  <path class="ln" d="M765,245 L765,398"/>
+  <text class="lb" x="775" y="320">due date passes</text>
+  <!-- Overdue -> Returned -->
+  <path class="ln" d="M840,415 C930,400 1010,330 1022,247"/>
+  <text class="lb" x="860" y="480">returned late:</text><text class="lb" x="860" y="497">fine recorded</text>
+  <!-- Returned -> Available -->
+  <path class="ln" d="M1025,195 C1025,60 260,60 215,193"/>
+  <text class="lc" x="620" y="86">loan closed (is_return = 1), copy can be borrowed again</text>
+  <!-- Available <-> Not for loan -->
+  <path class="ln" d="M160,245 L112,398"/>
+  <path class="ln" d="M132,400 L178,247"/>
+  <text class="lb" x="20" y="330">Repair /</text><text class="lb" x="20" y="347">No Loan</text>
+  <text class="lb" x="150" y="365">cleared</text>
+  <!-- Available <-> Missing -->
+  <path class="ln" d="M238,245 L300,398"/>
+  <path class="ln" d="M322,400 L262,247"/>
+  <text class="lb" x="320" y="350">stock take: Missing /</text><text class="lb" x="320" y="367">found again</text>
+  
+
+  <text class="lb" x="20" y="530" fill="#4a5563">States of one physical copy. A title-level reservation does not change the copy's state; it shows a notice when the copy is returned.</text>
+</svg>

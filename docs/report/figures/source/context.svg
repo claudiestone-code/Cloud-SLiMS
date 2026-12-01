@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="760" viewBox="0 0 1100 760" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b4656"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="760" fill="#fff"/>
+  <style>
+    .ent { fill: #e7f0fa; stroke: #1b4a87; stroke-width: 1.6; }
+    .et { font-size: 17px; font-weight: bold; fill: #1f2328; text-anchor: middle; }
+    .es { font-size: 13.5px; fill: #4a5563; text-anchor: middle; }
+    .ln { stroke: #3b4656; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+    .dl { stroke: #3b4656; stroke-width: 1.6; fill: none; marker-end: url(#a); stroke-dasharray: 6 5; }
+    .lb { font-size: 13.5px; fill: #1f2328; }
+  </style>
+
+  <!-- system -->
+  <ellipse cx="550" cy="380" rx="185" ry="95" fill="#1b4a87"/>
+  <text x="550" y="362" font-size="20" font-weight="bold" fill="#fff" text-anchor="middle">Cloud-SLiMS</text>
+  <text x="550" y="388" font-size="15" fill="#fff" text-anchor="middle">library system</text>
+  <text x="550" y="412" font-size="13.5" fill="#cfe0f5" text-anchor="middle">SLiMS 9.8.0 + MariaDB</text>
+
+  <!-- Librarian (left top) -->
+  <rect class="ent" x="40" y="180" width="210" height="64" rx="6"/>
+  <text class="et" x="145" y="208">Librarian</text><text class="es" x="145" y="230">library staff</text>
+  <!-- Barcode scanner -->
+  <rect class="ent" x="40" y="40" width="210" height="56" rx="6"/>
+  <text class="et" x="145" y="66">Barcode scanner</text><text class="es" x="145" y="86">USB, types like a keyboard</text>
+  <!-- Student (left bottom) -->
+  <rect class="ent" x="40" y="520" width="210" height="64" rx="6"/>
+  <text class="et" x="145" y="548">Student</text><text class="es" x="145" y="570">library member</text>
+  <!-- School management (top) -->
+  <rect class="ent" x="445" y="40" width="210" height="56" rx="6"/>
+  <text class="et" x="550" y="66">School management</text><text class="es" x="550" y="86">approves, receives reports</text>
+  <!-- School IT (right top) -->
+  <rect class="ent" x="850" y="180" width="210" height="64" rx="6"/>
+  <text class="et" x="955" y="208">School IT</text><text class="es" x="955" y="230">system administrator</text>
+  <!-- Backup storage (right bottom) -->
+  <rect class="ent" x="850" y="520" width="210" height="64" rx="6"/>
+  <text class="et" x="955" y="548">Backup storage</text><text class="es" x="955" y="570">independent, school-controlled</text>
+  <!-- Hosting (bottom) -->
+  <rect class="ent" x="445" y="660" width="210" height="64" rx="6"/>
+  <text class="et" x="550" y="688">Hosting provider</text><text class="es" x="550" y="710">Docker host / server</text>
+
+  <!-- scanner -> librarian -->
+  <path class="ln" d="M145,96 L145,178"/>
+  <text class="lb" x="155" y="142">member ID, copy barcode</text>
+  <!-- librarian <-> system -->
+  <path class="ln" d="M250,200 C330,200 360,300 392,335"/>
+  <text class="lb" x="358" y="238">catalog, member, loan</text><text class="lb" x="358" y="256">and return entries</text>
+  <path class="ln" d="M400,380 C330,380 300,250 252,236"/>
+  <text class="lb" x="60" y="300">due dates, fines,</text><text class="lb" x="60" y="318">search results</text>
+  <!-- student <-> system -->
+  <path class="ln" d="M250,540 C330,540 360,460 405,430"/>
+  <text class="lb" x="318" y="560">catalog search,</text><text class="lb" x="318" y="578">login, reservations</text>
+  <path class="ln" d="M380,410 C320,430 300,500 252,528"/>
+  <text class="lb" x="60" y="440">availability, own loans</text><text class="lb" x="60" y="458">and history</text>
+  <!-- librarian -> management -->
+  <path class="ln" d="M250,196 C330,150 380,80 443,70"/>
+  <text class="lb" x="262" y="105">library reports</text>
+  <!-- IT <-> system -->
+  <path class="ln" d="M850,212 C780,212 740,300 705,330"/>
+  <text class="lb" x="700" y="212">deployment, accounts,</text><text class="lb" x="700" y="230">settings, restore</text>
+  <!-- system -> backup -->
+  <path class="ln" d="M700,430 C760,470 800,540 848,548"/>
+  <text class="lb" x="760" y="462">backup files (SQL dump)</text>
+  <path class="dl" d="M850,566 C760,600 690,500 650,460"/>
+  <text class="lb" x="745" y="618">restore copy</text>
+  <!-- hosting <-> system -->
+  <path class="ln" d="M550,658 L550,478"/>
+  <text class="lb" x="560" y="580">web server, PHP runtime,</text><text class="lb" x="560" y="598">database, storage</text>
+</svg>

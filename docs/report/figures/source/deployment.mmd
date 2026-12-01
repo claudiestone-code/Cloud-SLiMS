@@ -1,0 +1,25 @@
+flowchart TB
+  subgraph CLIENT["School workstations"]
+    direction LR
+    W1["Librarian browser<br/>+ USB barcode scanner"]
+    W2["Student browser<br/>(catalog / member area)"]
+  end
+  subgraph HOST["Docker host (school PC for the demo; cloud VM or hosting for production)"]
+    direction TB
+    subgraph NET["Compose bridge network: slims_proxy"]
+      direction LR
+      APP["<b>slims</b> container<br/>php:8.3.13-apache<br/>Apache 2.4 + PHP 8.3 + SLiMS 9.8.0<br/>entrypoint.sh writes config"]
+      DB[("<b>db</b> container<br/>mariadb:lts<br/>port bound to 127.0.0.1 only")]
+    end
+    V1[("volume appfiles<br/>files/ incl. backups")]
+    V2[("volume appimages<br/>covers, photos")]
+    V3[("volume apprepo<br/>attachments")]
+    V4[("volume dbdata<br/>database files")]
+  end
+  BK[("Independent backup storage<br/>school-controlled account")]
+  W1 -- "HTTP(S) :8881" --> APP
+  W2 -- "HTTP(S) :8881" --> APP
+  APP -- "SQL (PDO / mysqli)" --> DB
+  APP --- V1 & V2 & V3
+  DB --- V4
+  V1 -. "copy backup files (manual, planned daily)" .-> BK

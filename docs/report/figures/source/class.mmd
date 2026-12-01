@@ -1,0 +1,70 @@
+classDiagram
+  direction LR
+  class Opac {
+    +handle(path)
+    +parseToTemplate()
+    +setCsrf()
+  }
+  class Validator {
+    +process(type) bool
+    +isUserLoggedIn() bool
+    +hasValidRememberMe() bool
+    +rememberMe(days)
+    +logout()
+  }
+  class Contract {
+    <<abstract>>
+    #adminAuthenticate()
+    #memberAuthenticate()
+    +generateSession()
+    +has2Fa() bool
+  }
+  class Native
+  class Ldap
+  class LoginThrottle {
+    +retryAfter(type, id)$ int
+    +fail(type, id)$
+    +clear(type, id)$
+  }
+  class member {
+    +valid() bool
+    +isExpired() bool
+    +isPending() bool
+    +getMemberTypeProp()
+  }
+  class circulation {
+    +loan_limit
+    +setLoanRules(collType, gmd)
+    +addLoanSession(itemCode) int
+    +finishLoanSession()
+    +returnItem(loanId)
+    +countOverdueValue(loanId, date)
+  }
+  class biblio_indexer {
+    +makeIndex(biblioId)
+    +updateIndex(biblioId)
+    +updateItems(biblioId)
+  }
+  class Config {
+    <<singleton>>
+    +getInstance()$ Config
+    +get(key)
+  }
+  class Plugins {
+    <<singleton>>
+    +getInstance()$ Plugins
+    +register(hook, callback)
+    +execute(hook, params)
+  }
+  class DB {
+    +getInstance(driver)$
+  }
+  Contract <|-- Native
+  Contract <|-- Ldap
+  Validator o-- Contract : uses method
+  Validator ..> LoginThrottle : login pages check
+  member <|-- circulation
+  circulation ..> DB : loan, item, fines
+  biblio_indexer ..> DB : search_biblio
+  Opac ..> Plugins : hooks
+  Opac ..> Config : settings

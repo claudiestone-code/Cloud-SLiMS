@@ -1,0 +1,33 @@
+sequenceDiagram
+  autonumber
+  actor L as Librarian
+  participant UI as Browser
+  participant CA as circulation_action.php
+  participant C as circulation
+  participant DB as MariaDB
+  L->>UI: Scan member card
+  UI->>CA: POST memberID
+  CA->>C: new circulation(memberID)
+  C->>DB: SELECT member, member type
+  alt member not registered
+    CA-->>UI: "Member ID not valid"
+  else member found
+    CA-->>UI: Loan screen
+  end
+  L->>UI: Scan copy barcode
+  UI->>CA: POST tempLoanID
+  CA->>C: addLoanSession(itemCode)
+  C->>DB: check copy, loans, status
+  alt check fails
+    C-->>CA: rejection code
+    Note over C,CA: expired or pending member, unknown copy,<br/>copy on loan, not for loan, loan limit
+    CA-->>UI: Error message (nothing saved)
+  else allowed
+    C-->>CA: ITEM_SESSION_ADDED
+    CA-->>UI: Copy listed with due date
+  end
+  L->>UI: Finish Transaction
+  UI->>CA: POST finish
+  CA->>C: finishLoanSession()
+  C->>DB: INSERT loan (is_lent = 1)
+  CA-->>UI: Loan list (success)
