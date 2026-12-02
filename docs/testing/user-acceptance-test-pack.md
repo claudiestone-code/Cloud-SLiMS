@@ -31,7 +31,7 @@ This pack is for the acceptance test of the new library system with the people w
 | --- | --- | --- | --- |
 | Students may sign in to see their own loans (FR12) | ☐ | ☐ | |
 | Students may reserve books online (FR13) | ☐ | ☐ | |
-| Searching by ISBN in the public catalog is required for go-live (currently fails, D-45) | ☐ | ☐ | |
+| Searching by ISBN in the public catalog is required for go-live (fixed in ec642a2; check it in UAT-4) | ☐ | ☐ | |
 | Loan limit per student: ______  Loan period: ______ days  Fine per late day: Rp ______ | ☐ | ☐ | |
 | Operational owner of the service (name and position): ______________________ | ☐ | ☐ | |
 
@@ -169,10 +169,10 @@ Known open items at the time of testing:
 
 | Item | Description | Must fix before go-live | Accepted for now |
 | --- | --- | --- | --- |
-| D-45 | Public catalog does not find books by ISBN or barcode (staff search does). | ☐ | ☐ |
+| D-45 | Fixed in ec642a2: the public catalog now finds books by ISBN or barcode. Tick "Accepted" once UAT-4 confirms it. | ☐ | ☐ |
 | D-48 | The application connects to the database as the administrator account (root). | ☐ | ☐ |
-| D-49 | A public web address shows the names and photos of the most active borrowers. | ☐ | ☐ |
-| D-50 | After an install or import the search index must be rebuilt (procedure step). | ☐ | ☐ |
+| D-49 | Fixed in ec642a2: the public list of the most active borrowers is switched off. Turn it on only with the school's and parents' consent. | ☐ | ☐ |
+| D-50 | After an install or import the search index must be rebuilt (System > Biblio Indexes > Re-create Index), otherwise searches miss records. | ☐ | ☐ |
 
 | Role | Name | Signature | Date |
 | --- | --- | --- | --- |
