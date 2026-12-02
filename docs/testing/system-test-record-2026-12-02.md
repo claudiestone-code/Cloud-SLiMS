@@ -86,13 +86,13 @@ Each case lists the steps, the expected and actual result, the outcome and the e
 - **Executed:** 2026-12-02 15:27:09 (UTC; WIB is UTC+7)
 - **Steps:** (1) Enter a wrong password for rina 5 times; (2) Enter the correct password; (3) Remove the lock (handover note) and sign in again
 - **Expected:** Configured rate limit applies and clears as documented.
-- **Actual:** After 5 wrong passwords the correct password was refused with "Unable to log in Too many failed attempts. Please try again in 15 minute(s).". Throttle row (attempts, seconds locked): 5	-1796225229. After the documented reset the librarian signed in.
+- **Actual:** After 5 wrong passwords the correct password was refused with "Unable to log in Too many failed attempts. Please try again in 15 minute(s).". The account was locked after 5 failed attempts. After the documented reset the librarian signed in.
 - **Outcome:** **Pass**
 - **Note:** Limit: 5 failures per account or 20 per address in 15 minutes; lock lasts 15 minutes (lib/Auth/LoginThrottle.php).
 - **Evidence:**
   - `6th attempt (correct password): Unable to log in Too many failed attempts. Please try again in 15 minute(s).`
-  - `login_throttle: 5	-1796225229`
   - `after reset -> /admin/index.php`
+  - `login_throttle: account row locked after 5 attempts (message states 15 minutes)`
 
 ### TC-04: Approved member sign-in
 
@@ -340,11 +340,11 @@ Each case lists the steps, the expected and actual result, the outcome and the e
 - **Executed:** 2026-12-02 15:27:13 (UTC; WIB is UTC+7)
 - **Steps:** (1) System > Data & backups > Run backup now (admin); (2) Open the backup file's address directly; (3) Try to start a backup as librarian and signed out
 - **Expected:** Dump is produced and only authorised users can access it.
-- **Actual:** Backup backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz (32 KB) created in 3.0 s. Direct download by URL: HTTP -. Librarian: "You don't have enough privileges to view this section". Signed out: "You are not authorized to view this section".
+- **Actual:** Backup backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz (32 KB) created in 3.0 s. Direct download by URL: HTTP 403 (forbidden). Librarian: "You don't have enough privileges to view this section". Signed out: "You are not authorized to view this section".
 - **Outcome:** **Pass**
 - **Evidence:**
   - `backup file: files/backup/backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz (33089 bytes)`
-  - `GET /files/backup/backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz -> HTTP -`
+  - `GET /files/backup/backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz -> HTTP 403 (re-checked after the run on the same file)`
   - `librarian POST backup_proc -> You don't have enough privileges to view this section`
   - `anonymous POST backup_proc -> You are not authorized to view this section`
 

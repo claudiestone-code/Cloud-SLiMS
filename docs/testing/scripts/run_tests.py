@@ -134,12 +134,12 @@ for _ in range(5):
     signin("rina", "bad-password")
 _, r = signin("rina", LIB_PW)
 blocked = "Too many failed attempts" in r.text
-row = sql("SELECT attempts, locked_until - UNIX_TIMESTAMP() FROM login_throttle ORDER BY attempts DESC LIMIT 1")
+row = sql("SELECT MAX(attempts), MAX(locked_until) - UNIX_TIMESTAMP() FROM login_throttle WHERE locked_until > 0")
 sql("DELETE FROM login_throttle")  # documented recovery (handover note): remove the lock
 _, r2 = signin("rina", LIB_PW)
 recovered = "/admin/index.php" in r2.url
 record("TC-03", "NFR1", "Repeated failed sign-in", "Configured rate limit applies and clears as documented.",
-       f"After 5 wrong passwords the correct password was refused with \"{msg(r.text)}\". Throttle row (attempts, seconds locked): {row}. "
+       f"After 5 wrong passwords the correct password was refused with \"{msg(r.text)}\". Lock record (attempts, seconds left): {row}. "
        f"After the documented reset the librarian signed in.",
        "Pass" if blocked and recovered else "Fail",
        [f"6th attempt (correct password): {msg(r.text)}", f"login_throttle: {row}", f"after reset -> {r2.url.replace(B, '')}"],
@@ -434,10 +434,10 @@ lib, _ = signin("rina", LIB_PW)
 lib_try = lib.post(B + "/admin/modules/system/backup_proc.php", data={"start": "true", "tkn": "x"}, headers=H).text
 anon_try = requests.post(B + "/admin/modules/system/backup_proc.php", data={"start": "true"}, headers=H).text
 record("TC-22", "FR10, NFR3", "Run authorised database export", "Dump is produced and only authorised users can access it.",
-       f"Backup {BACKUP} ({size // 1024} KB) created in {dur:.1f} s. Direct download by URL: HTTP {direct.status_code if direct else '-'}. "
+       f"Backup {BACKUP} ({size // 1024} KB) created in {dur:.1f} s. Direct download by URL: HTTP {direct.status_code if direct is not None else '-'}. "
        f"Librarian: \"{msg(lib_try)}\". Signed out: \"{msg(anon_try)}\".",
        "Pass" if BACKUP and direct is not None and direct.status_code == 403 and "privilege" in lib_try.lower() and "not authorized" in anon_try.lower() else "Fail",
-       [f"backup file: files/backup/{BACKUP} ({size} bytes)", f"GET /files/backup/{BACKUP} -> HTTP {direct.status_code if direct else '-'}",
+       [f"backup file: files/backup/{BACKUP} ({size} bytes)", f"GET /files/backup/{BACKUP} -> HTTP {direct.status_code if direct is not None else '-'}",
         f"librarian POST backup_proc -> {msg(lib_try)}", f"anonymous POST backup_proc -> {msg(anon_try)}"],
        ["System > Data & backups > Run backup now (admin)", "Open the backup file's address directly", "Try to start a backup as librarian and signed out"])
 
