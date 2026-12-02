@@ -48,13 +48,65 @@ function ux_opt(string $key, $default = '')
 function ux_library_name(): string
 {
     global $sysconf;
-    return trim(strip_tags($sysconf['library_name'] ?? 'Library'));
+    $name = trim(strip_tags($sysconf['library_name'] ?? ''));
+    return $name === '' || $name === 'Senayan' ? 'SMPN 174 Jakarta' : $name;
 }
 
 function ux_library_subname(): string
 {
     global $sysconf;
-    return trim(strip_tags($sysconf['library_subname'] ?? ''));
+    $name = trim(strip_tags($sysconf['library_subname'] ?? ''));
+    return $name === '' || $name === 'Open Source Library Management System' ? __('School library') : $name;
+}
+
+/** Carry the catalog state between search, details and reservation sign-in. */
+function ux_catalog_query(array $request): array
+{
+    $query = ['search' => 'search'];
+    foreach (['keywords', 'title', 'author', 'subject', 'isbn', 'publisher', 'gmd', 'colltype', 'location', 'lang', 'year', 'publishyear', 'notes', 'itemcode', 'callnumber', 'itemcallnumber', 'filter', 'page'] as $key) {
+        if (is_string($request[$key] ?? null) && $request[$key] !== '') {
+            $query[$key] = $request[$key];
+        }
+    }
+    if (count($query) === 1) $query['keywords'] = '';
+    return $query;
+}
+
+function ux_page_url(array $query): string
+{
+    return SWB . 'index.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+}
+
+function ux_catalog_return_query(): array
+{
+    $query = [];
+    $results = filter_input(INPUT_GET, 'results');
+    $keywords = filter_input(INPUT_GET, 'keywords');
+    if (is_string($results)) {
+        parse_str($results, $query);
+    } elseif (is_string($keywords)) {
+        $query['keywords'] = $keywords;
+    }
+    return ux_catalog_query($query);
+}
+
+function ux_book_url(int $id, array $catalog = []): string
+{
+    $query = ['p' => 'show_detail', 'id' => $id];
+    if ($catalog) $query['results'] = http_build_query(ux_catalog_query($catalog), '', '&', PHP_QUERY_RFC3986);
+    return ux_page_url($query);
+}
+
+function ux_reservation_signin_book(string $destination): ?string
+{
+    $parts = parse_url($destination);
+    if (!$parts || isset($parts['host']) || isset($parts['scheme']) || ($parts['path'] ?? '') !== SWB . 'index.php') return null;
+    parse_str($parts['query'] ?? '', $query);
+    if (($query['p'] ?? '') !== 'show_detail' || !is_string($query['id'] ?? null) || !ctype_digit($query['id'])) return null;
+
+    $id = (int)$query['id'];
+    $result = $GLOBALS['dbs']->query('SELECT title FROM biblio WHERE biblio_id = ' . $id . ' AND opac_hide = 0');
+    return $result && ($row = $result->fetch_row()) ? (string)$row[0] : null;
 }
 
 /** Title used on the home page and in the footer, e.g. "SMPN 174 Jakarta Library" */
@@ -106,8 +158,12 @@ function ux_copies(int $biblio_id): array
     global $dbs;
     $total = 0;
     $available = 0;
-    $q = $dbs->query('SELECT COUNT(*) AS total,
-            SUM(CASE WHEN l.loan_id IS NULL AND (s.no_loan IS NULL OR s.no_loan = 0) THEN 1 ELSE 0 END) AS available
+    $onLoan = 0;
+    $shelf = '';
+    $q = $dbs->query('SELECT COUNT(DISTINCT i.item_id) AS total,
+            COUNT(DISTINCT CASE WHEN l.loan_id IS NULL AND COALESCE(s.no_loan, 0) = 0 THEN i.item_id END) AS available,
+            COUNT(DISTINCT CASE WHEN l.loan_id IS NOT NULL THEN i.item_id END) AS on_loan,
+            MIN(CASE WHEN l.loan_id IS NULL AND COALESCE(s.no_loan, 0) = 0 THEN NULLIF(TRIM(i.site), \'\') END) AS shelf
         FROM item AS i
         LEFT JOIN mst_item_status AS s ON s.item_status_id = i.item_status_id
         LEFT JOIN loan AS l ON l.item_code = i.item_code AND l.is_lent = 1 AND l.is_return = 0
@@ -115,8 +171,27 @@ function ux_copies(int $biblio_id): array
     if ($q && ($d = $q->fetch_row())) {
         $total = (int)$d[0];
         $available = (int)$d[1];
+        $onLoan = (int)$d[2];
+        $shelf = (string)$d[3];
     }
-    return ['total' => $total, 'available' => $available];
+    return ['total' => $total, 'available' => $available, 'on_loan' => $onLoan, 'shelf' => $shelf];
+}
+
+/** Status labels are shared by the results list and the book detail page. */
+function ux_copy_status(array $copies): array
+{
+    if ($copies['total'] === 0) return [__('No copies registered'), 'ux-badge-muted'];
+    if ($copies['available'] > 0) return [__('Available'), 'ux-badge-success'];
+    if ($copies['on_loan'] === $copies['total']) return [__('All copies on loan'), 'ux-badge-warning'];
+    return [__('No copies available'), 'ux-badge-muted'];
+}
+
+function ux_can_reserve(array $copies): bool
+{
+    global $sysconf;
+    if (empty($sysconf['enable_mark'])) return false;
+    if (utility::isMemberLogin() && empty($_SESSION['m_can_reserve'])) return false;
+    return !empty($sysconf['reserve_on_loan_only']) ? $copies['on_loan'] > 0 : $copies['available'] > 0;
 }
 
 /** "2 copies available", "1 copy available" or "No copies available" */
@@ -124,6 +199,12 @@ function ux_copies_label(int $available): string
 {
     if ($available < 1) return __('No copies available');
     return $available === 1 ? __('1 copy available') : sprintf(__('%d copies available'), $available);
+}
+
+function ux_copies_available(array $copies): string
+{
+    $format = $copies['total'] === 1 ? __('%1$d of %2$d copy available') : __('%1$d of %2$d copies available');
+    return sprintf($format, $copies['available'], $copies['total']);
 }
 
 /** Main title without the subtitle ("Title : subtitle" -> "Title") */

@@ -60,7 +60,7 @@ function validate_path($requested_path, $base_dir) {
         return false;
     }
 
-    if (strpos($full_path, $base_dir) === 0) {
+    if (str_starts_with($full_path, rtrim($base_dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) && is_file($full_path)) {
         return $full_path;
     }
     return false;
@@ -80,6 +80,7 @@ if (!($can_read AND $can_write)) {
 if($_SESSION['uid'] != 1){
   $can_write = false;
 }
+$modernBackup = ($sysconf['admin_template']['theme'] ?? '') === 'modern';
 
 /* DOWNLOAD OPERATION */
 if(isset($_GET['action']) && isset($_GET['id']) && $_GET['action'] == 'download'){
@@ -158,10 +159,43 @@ if (isset($_POST['itemID']) AND !empty($_POST['itemID']) AND isset($_POST['itemA
 
 /* search form */
 ?>
-<div class="menuBox">
+<?php if ($modernBackup): ?>
+<?php
+$backupEscape = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+$latest = null;
+$recentBackups = $dbs->query('SELECT backup_time, backup_file FROM backup_log ORDER BY backup_time DESC LIMIT 20');
+while ($recentBackups && ($backup = $recentBackups->fetch_assoc())) {
+    if (validate_path($backup['backup_file'], $backup_base_dir) !== false) {
+        $latest = $backup;
+        break;
+    }
+}
+?>
+<div class="ux-quick ux-admin-tool ux-backup-workspace">
+    <div class="ux-page-head">
+        <h1 class="ux-page-title"><?= __('Data & backups') ?></h1>
+        <p class="ux-page-lead"><?= __('Export library records and check the backups available for recovery.') ?></p>
+    </div>
+    <section class="ux-card ux-panel ux-backup-summary" aria-label="<?= __('Backup status') ?>">
+        <div><strong><?= __('Latest available database backup') ?></strong><p><?= $latest ? $backupEscape($latest['backup_time']) : __('No backup file is available yet.') ?></p></div>
+        <div><strong><?= __('Last verified restore') ?></strong><p><?= __('No verification recorded here.') ?></p></div>
+    </section>
+    <div class="ux-backup-cards">
+        <section class="ux-card ux-panel">
+            <h2 class="ux-panel-title"><?= __('Backup contents') ?></h2>
+            <p><?= __('Each export contains the SLiMS database. Save uploaded files and configuration separately.') ?></p>
+        </section>
+        <section class="ux-card ux-panel">
+            <h2 class="ux-panel-title"><?= __('Storage and recovery') ?></h2>
+            <p><?= __('Download a copy to independent storage. Verify it by restoring to a separate test database.') ?></p>
+        </section>
+    </div>
+</div>
+<?php endif; ?>
+<div class="menuBox<?= $modernBackup ? ' ux-backup-tools' : '' ?>">
 <div class="menuBoxInner backupIcon">
   <div class="per_title">
-      <h2><?php echo __('Database Backup'); ?></h2>
+      <h2><?= $modernBackup ? __('Backup history') : __('Database Backup') ?></h2>
   </div>
   <?php
  // if (!file_exists($sysconf['mysqldump'])) {
@@ -171,11 +205,11 @@ if (isset($_POST['itemID']) AND !empty($_POST['itemID']) AND isset($_POST['itemA
   <div class="sub_section">
     <div class="btn-group d-flex flex-column">
       <div class="d-flex">
-        <button id="startBackup" class="notAJAX btn btn-success d-block mb-1">
+        <button id="startBackup" class="notAJAX btn <?= $modernBackup ? 'btn-primary' : 'btn-success' ?> d-block mb-1">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-save" viewBox="0 0 16 16">
             <path d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H9.5a1 1 0 0 0-1 1v7.293l-2-2a.5.5 0 0 0-.707.708l3 3a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 1 .707-.708l-2 2V2a2 2 0 0 1 2-2H2a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h7.5V9.5z"/>
           </svg>
-          <?php echo __('Start New Backup'); ?>
+          <?= $modernBackup ? __('Run backup now') : __('Start New Backup') ?>
         </button>
         <?php if ($_SESSION['uid'] == 1): ?>
         <a href="<?= MWB ?>system/backup_config.php" title="<?= __('Database Backup Configuration') ?>" class="notAJAX openPopUp btn btn-secondary d-block mb-1">
@@ -264,7 +298,7 @@ $datagrid->edit_property = false;
 $datagrid->chbox_form_URL = $_SERVER['PHP_SELF'];
 
 function showFilesize($obj_db,$array_data) {
-    global $backup_base_dir;
+    global $backup_base_dir, $modernBackup;
     $path_index = 3;
     $str = __('File not found');
     $safe_path = validate_path($array_data[$path_index], $backup_base_dir);
@@ -275,6 +309,13 @@ function showFilesize($obj_db,$array_data) {
         '<path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>'.
         '</svg>'.
         __('Download').'</a>';
+        if ($modernBackup) {
+            $file = htmlspecialchars(basename($safe_path), ENT_QUOTES, 'UTF-8');
+            $time = htmlspecialchars((string)$array_data[2], ENT_QUOTES, 'UTF-8');
+            $download = htmlspecialchars(MWB . 'system/backup.php?action=download&id=' . (int)$array_data[0], ENT_QUOTES, 'UTF-8');
+            $str .= '<button type="button" class="btn btn-outline-primary ux-restore-review" data-file="' . $file . '" data-time="' . $time
+                . '" data-download="' . $download . '">' . __('Review for restore') . '</button>';
+        }
     }
   return $str;
 }
@@ -293,7 +334,7 @@ function getFilenameFromPath($obj_db,$array_data) {
         $sz = '';
         $factor = max(0, $factor);
         $str  = sprintf("%.{$decimal}f ", $file / pow(1024, $factor)) . ($factor > 0 ? $sz[((int)$factor - 1)] : '') . 'B';
-        $str =  basename($array_data[3]).'<br/><small><i>( '.$str.' )</i></small>';
+        $str = htmlspecialchars(basename($safe_path), ENT_QUOTES, 'UTF-8') . '<br/><small>(' . $str . ')</small>';
     }
     return $str;     
 }
@@ -307,4 +348,17 @@ if (isset($_GET['keywords']) AND $_GET['keywords']) {
 }
 
 echo $datagrid_result;
+?>
+<?php if ($modernBackup): ?>
+<dialog class="ux-restore-dialog" id="ux-restore-dialog" aria-labelledby="ux-restore-title">
+    <h2 id="ux-restore-title"><?= __('Review backup before a restore') ?></h2>
+    <dl><dt><?= __('Selected database backup') ?></dt><dd data-restore-file></dd><dt><?= __('Exported') ?></dt><dd data-restore-time></dd></dl>
+    <p class="ux-restore-warning"><?= __('Restoring over the live database can replace current records. Save a fresh export and test the selected backup on a separate database first.') ?></p>
+    <div class="ux-restore-actions">
+        <form method="dialog" class="notAJAX"><button type="submit" class="btn btn-outline-primary"><?= __('Cancel') ?></button></form>
+        <a class="btn btn-primary notAJAX" data-restore-download><?= __('Download for restore test') ?></a>
+    </div>
+</dialog>
+<?php endif; ?>
+<?php
 // END OF FILE

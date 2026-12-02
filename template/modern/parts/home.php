@@ -29,8 +29,8 @@ $ux_rules = ux_loan_rules();
                     <?php if ($book['authors'] !== ''): ?><p class="ux-book-author"><?= ux_e($book['authors']) ?></p><?php endif; ?>
                     <?php if ($book['meta'] !== ''): ?><p class="ux-book-meta"><?= ux_e($book['meta']) ?></p><?php endif; ?>
                     <div class="ux-book-foot">
-                        <span class="ux-badge <?= $book['available'] > 0 ? 'ux-badge-success' : 'ux-badge-muted' ?>"><?= ux_e(ux_copies_label($book['available'])) ?></span>
-                        <a class="ux-link ux-link-sm" href="index.php?p=show_detail&amp;id=<?= $book['id'] ?>"><?= __('View details') ?> <?= ux_icon('arrow-right', 'ux-icon-sm') ?></a>
+                        <span class="ux-badge <?= $book['available'] > 0 ? 'ux-badge-success' : 'ux-badge-muted' ?>"><?= ux_e($book['total'] === 0 ? __('No copies registered') : ux_copies_label($book['available'])) ?></span>
+                        <a class="ux-btn ux-btn-outline ux-btn-sm" href="index.php?p=show_detail&amp;id=<?= $book['id'] ?>"><?= __('View details') ?></a>
                     </div>
                 </article>
                 <?php endforeach; ?>
@@ -88,7 +88,7 @@ $ux_rules = ux_loan_rules();
                 <div class="ux-divider"></div>
                 <h3 class="ux-subtitle"><?= __('Need help with your account?') ?></h3>
                 <p class="ux-muted"><?= __('Visit the library desk during opening hours.') ?></p>
-                <a class="ux-link" href="index.php?p=login"><?= __('Member and staff login') ?> <?= ux_icon('arrow-right', 'ux-icon-sm') ?></a>
+                <a class="ux-link" href="index.php?p=login"><?= __('Sign in to your library account') ?></a>
             </section>
         </div>
     </div>

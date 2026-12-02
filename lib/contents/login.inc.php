@@ -122,7 +122,7 @@ if (isset($_POST['logMeIn'])) {
                 ->withHttponly()
                 ->withSamesite('Lax')
                 ->set('login_error', LoginThrottle::message($wait));
-        redirect('?p=login&wrongpass=true');
+        redirect(($signin_login_url ?? '?p=login') . '&wrongpass=true');
         exit();
     }
 
@@ -179,7 +179,7 @@ if (isset($_POST['logMeIn'])) {
                 ->withSamesite('Lax')
                 ->set('login_error', $logon->getError());
 
-        redirect('?p=login&wrongpass=true');
+        redirect(($signin_login_url ?? '?p=login') . '&wrongpass=true');
         exit();
     }
 }

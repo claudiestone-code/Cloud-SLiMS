@@ -10,16 +10,20 @@ if (!empty($sysconf['webicon']) && $ux_images->isExists($ux_icon_path = 'default
 $ux_description = (isset($_GET['p']) && $_GET['p'] === 'show_detail' && !empty($notes))
     ? mb_substr(strip_tags($notes), 0, 152)
     : ux_site_title();
+$ux_page_label = strip_tags($page_title ?? ux_site_title());
+$ux_default_title = 'Open Source Library Management System | Senayan';
+if ($ux_page_label === $ux_default_title) $ux_page_label = ux_site_title();
+elseif (str_ends_with($ux_page_label, ' | Senayan')) $ux_page_label = substr($ux_page_label, 0, -strlen('Senayan')) . ux_library_name();
 ?>
 <!DOCTYPE html>
 <html lang="<?= ux_e(substr($sysconf['default_lang'] ?? 'en', 0, 2)) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= ux_e(strip_tags($page_title ?? ux_site_title())) ?></title>
+    <title><?= ux_e($ux_page_label) ?></title>
     <meta name="description" content="<?= ux_e($ux_description) ?>">
     <meta name="generator" content="<?= ux_e(SENAYAN_VERSION) ?>">
-    <meta name="theme-color" content="#1b4a87">
+    <meta name="theme-color" content="#174A8B">
     <?= $metadata ?? '' ?>
     <link rel="shortcut icon" href="<?= ux_e($ux_icon_url) ?>" type="image/x-icon">
 

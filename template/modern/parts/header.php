@@ -38,17 +38,37 @@ $ux_menu = [
                     <?= ux_icon('user') ?> <?= ux_e($_SESSION['m_name'] ?? __('My account')) ?>
                 </button>
                 <div class="dropdown-menu dropdown-menu-right">
-                    <a class="dropdown-item" href="index.php?p=member"><?= __('My loans and profile') ?></a>
-                    <a class="dropdown-item" href="index.php?p=member&amp;sec=title_basket"><?= __('Reservation basket') ?>
+                    <a class="dropdown-item" href="index.php?p=member"><?= __('My library') ?></a>
+                    <a class="dropdown-item" href="index.php?p=member&amp;sec=reservations"><?= __('My reservations') ?>
                         <span id="count-basket" class="badge badge-primary"><?= count($_SESSION['m_mark_biblio'] ?? []) ?></span></a>
                     <a class="dropdown-item" href="index.php?p=member&amp;sec=bookmark"><?= __('Bookmarks') ?></a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="index.php?p=member&amp;logout=1"><?= __('Log out') ?></a>
                 </div>
             </div>
-            <?php else: ?>
-            <a class="ux-btn ux-btn-outline ux-login-btn<?= $ux_page === 'login' ? ' is-active' : '' ?>" href="index.php?p=login"><?= __('Login') ?></a>
             <?php endif; ?>
         </nav>
+        <?php if (!$ux_member): ?>
+            <a class="ux-btn ux-btn-outline ux-login-btn<?= $ux_page === 'login' ? ' is-active' : '' ?>" href="index.php?p=login"><?= __('Sign in') ?></a>
+        <?php endif; ?>
     </div>
+    <?php if ($ux_member): ?>
+        <?php
+        $ux_tab = $ux_page === 'login' && is_string($_GET['sec'] ?? null) ? $_GET['sec'] : '';
+        $ux_tab = ['loan_history' => 'current_loan', 'title_basket' => 'reservations'][$ux_tab] ?? $ux_tab;
+        $ux_tabs = [
+            'dashboard' => __('My library'),
+            'current_loan' => __('My loans'),
+            'reservations' => __('My reservations'),
+            'my_account' => __('Profile'),
+        ];
+        ?>
+        <nav class="ux-student-nav" aria-label="<?= __('Member menu') ?>">
+            <div class="ux-container">
+                <?php foreach ($ux_tabs as $key => $label): ?>
+                    <a href="<?= ux_e(ux_page_url(['p' => 'member', 'sec' => $key])) ?>"<?= ($ux_tab === $key || ($ux_page === 'login' && $ux_tab === '' && $key === 'dashboard')) ? ' aria-current="page"' : '' ?>><?= ux_e($label) ?></a>
+                <?php endforeach; ?>
+            </div>
+        </nav>
+    <?php endif; ?>
 </header>

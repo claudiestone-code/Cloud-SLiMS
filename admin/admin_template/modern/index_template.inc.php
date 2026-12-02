@@ -53,6 +53,7 @@ $ux_nav = [
     ['key' => 'circulation', 'label' => __('Circulation'), 'icon' => 'swap', 'mod' => 'circulation'],
     ['key' => 'bibliography', 'label' => __('Bibliography'), 'icon' => 'book', 'mod' => 'bibliography'],
     ['key' => 'membership', 'label' => __('Members'), 'icon' => 'users', 'mod' => 'membership'],
+    ['key' => 'reservations', 'label' => __('Reservations'), 'icon' => 'bookmark', 'mod' => 'circulation', 'page' => 'reserve_list'],
     ['key' => 'reporting', 'label' => __('Reports'), 'icon' => 'chart', 'mod' => 'reporting'],
     ['key' => 'backup', 'label' => __('Data & backups'), 'icon' => 'shield', 'mod' => 'system', 'page' => 'backup'],
     ['key' => 'system', 'label' => __('Settings'), 'icon' => 'gear', 'mod' => 'system'],
@@ -71,12 +72,14 @@ foreach ($ux_allowed as $ux_path => $ux_mod) {
 // which sidebar entry is active
 $ux_active = $current_module === '' ? 'overview' : $current_module;
 if ($current_module === 'system' && $ux_view === 'backup') $ux_active = 'backup';
+if ($current_module === 'circulation' && $ux_view === 'reserve_list') $ux_active = 'reservations';
 
 $ux_icons = [
     'home' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>',
     'swap' => '<path d="M4 8h15"/><path d="m15 4 4 4-4 4"/><path d="M20 16H5"/><path d="m9 12-4 4 4 4"/>',
     'book' => '<path d="M2 4.5h6.5A3.5 3.5 0 0 1 12 8v12a2.5 2.5 0 0 0-2.5-2.5H2z"/><path d="M22 4.5h-6.5A3.5 3.5 0 0 0 12 8v12a2.5 2.5 0 0 1 2.5-2.5H22z"/>',
     'users' => '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6.3"/>',
+    'bookmark' => '<path d="M6 3h12v18l-6-4-6 4z"/>',
     'chart' => '<path d="M3 3v18h18"/><path d="M8 17v-6"/><path d="M12 17V8"/><path d="M16 17v-4"/>',
     'shield' => '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
     'gear' => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
@@ -92,6 +95,7 @@ $ux_icon = static function ($name) use ($ux_icons) {
 
 $ux_render_item = static function (array $item) use ($ux_active, $ux_allowed, $ux_icon, $ux_e, $sub_menu) {
     if ($item['mod'] !== '' && !isset($ux_allowed[$item['mod']])) return '';
+    if ($item['key'] === 'reservations' && (int)($_SESSION['uid'] ?? 0) !== 1 && !utility::haveAccess('circulation.reserve-list')) return '';
     $href = $item['href'] ?? ('index.php?mod=' . rawurlencode($item['mod']) . (isset($item['page']) ? '&page=' . rawurlencode($item['page']) : ''));
     $active = $ux_active === $item['key'];
     $html = '<li class="ux-nav-item' . ($active ? ' is-active' : '') . '">';
@@ -99,7 +103,7 @@ $ux_render_item = static function (array $item) use ($ux_active, $ux_allowed, $u
         . (!empty($item['title']) ? ' title="' . $ux_e($item['title']) . '"' : '') . '>'
         . $ux_icon($item['icon']) . '<span>' . $ux_e($item['label']) . '</span></a>';
     // pages of the open module
-    if ($active && trim(strip_tags(str_replace('&nbsp;', '', $sub_menu))) !== '') {
+    if ($active && !in_array($item['key'], ['reservations', 'backup'], true) && trim(strip_tags(str_replace('&nbsp;', '', $sub_menu))) !== '') {
         $html .= '<div class="ux-subnav">' . $sub_menu . '</div>';
     }
     return $html . '</li>';
@@ -124,6 +128,7 @@ foreach (array_merge($ux_nav, $ux_more) as $ux_item) {
 
 $ux_library = trim(strip_tags($sysconf['library_name'] ?? ''));
 $ux_library_sub = trim(strip_tags($sysconf['library_subname'] ?? ''));
+if ($ux_library === '' || $ux_library === 'Senayan') $ux_library = 'SMPN 174 Jakarta';
 $ux_footer_name = preg_match('/(library|perpustakaan)/i', $ux_library) ? $ux_library : trim($ux_library . ' ' . __('Library'));
 // "SLiMS 9 (Bulian D Ace)" -> "SLiMS 9 Bulian"
 $ux_short_version = preg_match('/^(.+?)\s*\((\S+)/', SENAYAN_VERSION, $ux_m) ? $ux_m[1] . ' ' . $ux_m[2] : SENAYAN_VERSION;

@@ -1,6 +1,7 @@
 FROM php:8.3.13-apache
 
-RUN apt-get update \
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::https::Timeout=20 -o Acquire::Retries=0 -o APT::Update::Error-Mode=any update \
     && apt-get install -y libicu-dev libxml2-dev libzip-dev libpng-dev libonig-dev libjpeg62-turbo libjpeg62-turbo-dev libfreetype6-dev \
     && docker-php-ext-install intl xml xmlwriter gettext mbstring zip mysqli pdo_mysql \
     && docker-php-ext-enable intl xml xmlwriter gettext mbstring zip mysqli pdo_mysql \

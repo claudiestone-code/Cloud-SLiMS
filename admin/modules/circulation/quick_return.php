@@ -76,19 +76,20 @@ echo $barcode;
     parent.$(".modal-backdrop").remove();
   </script>
   <?php } ?>
-<div class="menuBox">
+<?php $modernReturn = ($sysconf['admin_template']['theme'] ?? '') === 'modern'; ?>
+<div class="menuBox<?= $modernReturn ? ' ux-circulation' : '' ?>">
 <div class="menuBoxInner quickReturnIcon">
     <div class="per_title">
-	    <h2><?php echo __('Quick Return'); ?></h2>
+	    <h2><?= $modernReturn ? __('Return') : __('Quick Return') ?></h2>
     </div>
     <div class="infoBox">
-        <?php echo __('Insert an item ID to return collection with keyboard or barcode reader'); ?>
+        <?= $modernReturn ? __('Scan the physical copy barcode to record a return.') : __('Insert an item ID to return collection with keyboard or barcode reader') ?>
     </div>
     <div class="sub_section">
       <form action="<?php echo MWB; ?>circulation/ajax_action.php" target="circAction" method="post" class="form-inline notAJAX">
-        <?php echo __('Item ID'); ?>
+        <label for="quickReturnID"><?= $modernReturn ? __('Book barcode') : __('Item ID') ?></label>
         <input type="text" name="quickReturnID" id="quickReturnID" size="30" class="form-control col-3" />
-        <input type="submit" value="<?php echo __('Return'); ?>" id="quickReturnProcess" class="s-btn btn btn-default" />
+        <input type="submit" value="<?= $modernReturn ? __('Record return') : __('Return') ?>" id="quickReturnProcess" class="s-btn btn <?= $modernReturn ? 'btn-primary' : 'btn-default' ?>" />
         <?php if($sysconf['barcode_reader']) : ?>
         <a class="s-btn btn btn-default notAJAX" id="barcodeReader" href="<?php echo MWB.'circulation/barcode_reader.php?mode=quickreturn' ?>">Open Barcode Reader - Experimental (F8)</a>
         <?php endif ?>

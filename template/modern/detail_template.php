@@ -14,12 +14,6 @@ $ux_copies = ux_copies($ux_id);
 $ux_subjects_plain = trim(strip_tags(str_replace('<br />', ', ', (string)$subjects)), " ,\n");
 $ux_first_subject = trim(explode(',', $ux_subjects_plain)[0] ?? '');
 
-// shelf of the first copy, e.g. "A-03"
-$ux_shelf = '';
-foreach ((array)($copies ?? []) as $ux_copy) {
-    if (trim((string)($ux_copy['site'] ?? '')) !== '') { $ux_shelf = trim($ux_copy['site']); break; }
-}
-
 // status of each copy
 $ux_rows = [];
 foreach ((array)($copies ?? []) as $ux_copy) {
@@ -35,7 +29,7 @@ foreach ((array)($copies ?? []) as $ux_copy) {
     }
     $ux_rows[] = [
         'code' => $ux_copy['item_code'],
-        'location' => trim(($ux_copy['location_name'] ?? '') . (trim((string)($ux_copy['site'] ?? '')) !== '' ? ' · ' . __('Shelf') . ' ' . $ux_copy['site'] : '')),
+        'location' => implode(' · ', array_filter([trim($ux_copy['location_name'] ?? ''), empty($ux_copy['site']) ? '' : sprintf(__('Shelf %s'), $ux_copy['site'])])),
         'call' => $ux_copy['call_number'] ?? '',
         'status' => $ux_status,
     ];
@@ -47,8 +41,10 @@ $ux_line2 = array_filter([
     $ux_first_subject !== '' ? $ux_first_subject : ($gmd_name ?? ''),
     $call_number ?? '',
 ]);
-$ux_line3 = [ux_copies_count($ux_copies['total']), sprintf(__('%d available'), $ux_copies['available'])];
-if ($ux_shelf !== '') $ux_line3[] = __('Shelf') . ' ' . $ux_shelf;
+[$ux_status_label, $ux_status_class] = ux_copy_status($ux_copies);
+$ux_catalog = ux_catalog_return_query();
+$ux_reservable = ux_can_reserve($ux_copies);
+$ux_signin_url = ux_page_url(['p' => 'login', 'destination' => ux_book_url($ux_id, $ux_catalog)]);
 
 $ux_details = [
     __('Publisher') => trim(($publish_place ? $publish_place . ' : ' : '') . ($publisher_name ?? '')),
@@ -71,25 +67,43 @@ $ux_is_member = utility::isMemberLogin();
 $ux_bookmarked = in_array($ux_id, $_SESSION['bookmark'] ?? []) || isset($_SESSION['bookmark'][$ux_id]);
 ?>
 <article class="ux-detail">
-    <section class="ux-card ux-detail-head">
+    <div class="ux-detail-grid">
+      <section class="ux-card ux-detail-head">
         <div class="ux-detail-cover"><?= $image ?></div>
         <div class="ux-detail-main">
             <h1 class="ux-detail-title"><?= ux_e(stripslashes($title)) ?></h1>
             <?php if ($ux_line1): ?><p class="ux-detail-line"><?= implode(' · ', array_map('ux_e', $ux_line1)) ?></p><?php endif; ?>
-            <?php if ($ux_line2): ?><p class="ux-detail-line ux-detail-sep"><?= implode('<span aria-hidden="true">|</span>', array_map('ux_e', $ux_line2)) ?></p><?php endif; ?>
-            <p class="ux-detail-line"><?= implode(' · ', array_map('ux_e', $ux_line3)) ?></p>
+            <?php if ($ux_line2): ?><p class="ux-detail-line"><?= implode(' · ', array_map('ux_e', $ux_line2)) ?></p><?php endif; ?>
             <div class="ux-detail-actions">
-                <span class="ux-badge <?= $ux_copies['available'] > 0 ? 'ux-badge-success' : 'ux-badge-muted' ?>"><?= ux_e(ux_copies_label($ux_copies['available'])) ?></span>
                 <?php if ($ux_is_member): ?>
-                    <a href="javascript:void(0)" class="add-to-chart-button ux-btn ux-btn-primary ux-btn-sm" data-biblio="<?= $ux_id ?>"><?= __('Add to reservation basket') ?></a>
                     <a href="javascript:void(0)" data-id="<?= $ux_id ?>" data-detail="true" class="bookMarkBook ux-btn ux-btn-outline ux-btn-sm"><?= $ux_bookmarked ? __('Bookmarked') : __('Bookmark') ?></a>
-                <?php else: ?>
-                    <a class="ux-link ux-link-sm" href="index.php?p=login&amp;destination=<?= urlencode(SWB . 'index.php?p=show_detail&id=' . $ux_id) ?>"><?= __('Log in to reserve this book') ?></a>
                 <?php endif; ?>
                 <a class="ux-link ux-link-sm openPopUp citationLink" href="index.php?p=cite&amp;id=<?= $ux_id ?>" title="<?= __('Citation') ?>"><?= __('Cite') ?></a>
             </div>
         </div>
-    </section>
+      </section>
+      <aside class="ux-card ux-panel ux-availability" aria-labelledby="copy-availability">
+        <span class="ux-badge <?= $ux_status_class ?>"><?= ux_e($ux_status_label) ?></span>
+        <h2 class="ux-panel-title" id="copy-availability">
+            <?= ux_e($ux_copies['total'] === 0 ? __('No copies to borrow') : ux_copies_available($ux_copies)) ?>
+        </h2>
+        <?php if ($ux_copies['shelf'] !== ''): ?><p class="ux-shelf"><?= ux_e(sprintf(__('Shelf %s'), $ux_copies['shelf'])) ?></p><?php endif; ?>
+        <?php if (!empty($call_number) && $ux_copies['available'] > 0): ?>
+            <p><?= ux_e(sprintf(__('Use call number %s to find the book.'), $call_number)) ?></p>
+        <?php endif; ?>
+        <?php if ($ux_reservable && $ux_is_member): ?>
+            <button type="button" class="add-to-chart-button ux-btn ux-btn-primary ux-btn-block" data-biblio="<?= $ux_id ?>"><?= __('Add to reservation basket') ?></button>
+            <p><?= __('Submit your request from My reservations, then collect the copy at the library desk.') ?></p>
+        <?php elseif ($ux_reservable): ?>
+            <a class="ux-btn ux-btn-primary ux-btn-block" href="<?= ux_e($ux_signin_url) ?>"><?= __('Sign in to reserve') ?></a>
+            <p><?= __('After signing in, you’ll return to this book.') ?></p>
+        <?php elseif ($ux_copies['total'] === 0): ?>
+            <p><?= __('The library has a record for this title. No physical copies have been added yet.') ?></p>
+        <?php elseif ($ux_copies['available'] === 0): ?>
+            <p><?= __('Ask the librarian about availability.') ?></p>
+        <?php endif; ?>
+      </aside>
+    </div>
 
     <?php if (!empty(trim(strip_tags((string)$notes)))): ?>
     <section class="ux-card ux-panel">
@@ -157,5 +171,4 @@ $ux_bookmarked = in_array($ux_id, $_SESSION['bookmark'] ?? []) || isset($_SESSIO
     </section>
     <?php endif; ?>
 
-    <a class="ux-link ux-back-link" href="index.php?search=search&amp;keywords=<?= urlencode((string)($_GET['keywords'] ?? '')) ?>"><?= ux_icon('arrow-left', 'ux-icon-sm') ?> <?= __('Back to the catalog') ?></a>
 </article>

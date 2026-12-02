@@ -641,6 +641,7 @@ const filter = (clear = false) => {
   
   // Update URL parameters
   try {
+    urls.delete('page');
     const filterJson = JSON.stringify(filterData);
     if (urls.has('filter')) {
       urls.set('filter', filterJson);

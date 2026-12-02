@@ -51,14 +51,15 @@ if (isset($_SESSION['memberID']) AND !empty($_SESSION['memberID'])) {
     define('DIRECT_INCLUDE', true);
     include MDLBS.'circulation/circulation_action.php';
 } else {
+$modernCirculation = ($sysconf['admin_template']['theme'] ?? '') === 'modern';
 ?>
-<div class="menuBox">
+<div class="menuBox<?= $modernCirculation ? ' ux-circulation' : '' ?>">
   <div class="menuBoxInner circulationIcon">
     <div class="per_title">
 	    <h2><?php echo __('Circulation'); ?></h2>
     </div>
     <div class="infoBox">
-        <?php echo __('CIRCULATION - Insert a member ID to start transaction with keyboard or barcode reader'); ?>
+        <?= $modernCirculation ? __('Scan a member card or enter the member ID to start checkout.') : __('CIRCULATION - Insert a member ID to start transaction with keyboard or barcode reader') ?>
     </div>
     <div class="sub_section">
       <form id="startCirc" action="<?php echo MWB; ?>circulation/circulation_action.php" method="post" class="form-inline">
@@ -71,7 +72,7 @@ if (isset($_SESSION['memberID']) AND !empty($_SESSION['memberID'])) {
       $ajaxDD->handler_URL = MWB.'membership/member_AJAX_response.php';
       echo $ajaxDD->out();
       ?>
-      <input type="submit" value="<?php echo __('Start Transaction'); ?>" name="start" id="start" class="s-btn btn btn-default" />
+      <input type="submit" value="<?= $modernCirculation ? __('Start checkout') : __('Start Transaction') ?>" name="start" id="start" class="s-btn btn <?= $modernCirculation ? 'btn-primary' : 'btn-default' ?>" />
       <?php if($sysconf['barcode_reader']) : ?>
       <a class="s-btn btn btn-default notAJAX" id="barcodeReader" href="<?php echo MWB.'circulation/barcode_reader.php?mode=membership' ?>"><?= __('Open Barcode Reader - Experimental (F8)')?></a>
       <?php endif ?>

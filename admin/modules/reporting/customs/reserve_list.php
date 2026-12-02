@@ -54,6 +54,11 @@ if (isset($_GET['reportView'])) {
     $reportView = true;
 }
 
+if (!$reportView && !isset($_GET['reportFilters']) && ($sysconf['admin_template']['theme'] ?? '') === 'modern') {
+    require SB . 'admin/admin_template/modern/reservations.inc.php';
+    return;
+}
+
 if (!$reportView) {
 ?>
     <div class="menuBox">
@@ -146,7 +151,7 @@ if (!$reportView) {
     }
     if (isset($_GET['itemCode']) and !empty($_GET['itemCode'])) {
         $item_code = $dbs->real_escape_string(trim($_GET['itemCode']));
-        $criteria .= ' AND i.item_code LIKE \'%' . $item_code . '%\'';
+        $criteria .= ' AND r.item_code LIKE \'%' . $item_code . '%\'';
     }
     if (isset($_GET['member']) and !empty($_GET['member'])) {
         $member = $dbs->real_escape_string($_GET['member']);

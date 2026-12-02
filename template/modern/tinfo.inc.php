@@ -11,7 +11,7 @@ $sysconf['template']['base'] = 'php';
 $sysconf['template']['responsive'] = 1;
 
 $sysconf['template']['modern_hero_title'] = '';
-$sysconf['template']['modern_hero_subtitle'] = 'A shared space to read, learn, and explore. Browse our school library collection.';
+$sysconf['template']['modern_hero_subtitle'] = __('Find a book, check availability, and see where to pick it up.');
 $sysconf['template']['modern_audience'] = '';
 $sysconf['template']['modern_hours_weekday_label'] = 'Monday–Friday';
 $sysconf['template']['modern_hours_weekday'] = '07:00–14:00 WIB';

@@ -31,6 +31,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || !isset($_POST['logMeIn']
 
 $signin_id = is_string($_POST['loginID'] ?? null) ? trim(strip_tags($_POST['loginID'])) : '';
 $signin_password = is_string($_POST['loginPassword'] ?? null) ? $_POST['loginPassword'] : '';
+$signin_login_url = '?p=login';
+if (($sysconf['template']['theme'] ?? '') === 'modern' && is_string($_GET['destination'] ?? null)) {
+    require_once SB . 'template/modern/functions.php';
+    if (ux_reservation_signin_book($_GET['destination']) !== null) {
+        $signin_login_url = ux_page_url(['p' => 'login', 'destination' => $_GET['destination']]);
+    }
+}
 
 $signin_is_staff = false;
 $signin_is_member = false;

@@ -101,7 +101,7 @@ $self = MWB . 'bibliography/book_detail.php?id=' . $biblio_id;
                 <a class="ux-btn ux-btn-outline" href="<?= MWB ?>bibliography/book_add.php?id=<?= $biblio_id ?>"><?= __('Edit book') ?></a>
             <?php endif; ?>
             <?php if ($can_edit_copy): ?>
-                <a class="ux-btn ux-btn-primary" href="<?= MWB ?>bibliography/copy_add.php?biblioID=<?= $biblio_id ?>"><?= __('Manage copies') ?></a>
+                <a class="ux-btn ux-btn-primary" href="<?= MWB ?>bibliography/copy_add.php?biblioID=<?= $biblio_id ?>"><?= __('Add physical copy') ?></a>
             <?php endif; ?>
             <?php if ($can_edit_book): ?>
                 <a class="ux-link ux-full-form" href="<?= MWB ?>bibliography/index.php" postdata="itemID=<?= $biblio_id ?>&amp;detail=true"><?= __('Open full cataloguing form') ?></a>

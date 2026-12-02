@@ -49,6 +49,14 @@
         }).fail(function () { $body.text(window.uxAdmin.noHelp); });
     });
     $(document).on('click', '.ux-help-close', function () { $('#ux-help').prop('hidden', true); });
+    $(document).on('click', '.ux-restore-review', function () {
+        var dialog = document.getElementById('ux-restore-dialog');
+        if (!dialog || dialog.open) return;
+        dialog.querySelector('[data-restore-file]').textContent = this.dataset.file;
+        dialog.querySelector('[data-restore-time]').textContent = this.dataset.time;
+        dialog.querySelector('[data-restore-download]').href = this.dataset.download;
+        dialog.showModal();
+    });
     $(document).on('keydown', function (e) {
         if (e.key === 'Escape') { $('#ux-help').prop('hidden', true); setSidebar(false); }
     });

@@ -12,20 +12,24 @@ $ux_is_member = $ux_p === 'member';
 ?>
 <main id="ux-main" class="ux-page">
     <div class="ux-container">
-        <nav class="ux-breadcrumb" aria-label="<?= __('Breadcrumb') ?>">
+        <?php if (!$ux_is_member): ?><nav class="ux-breadcrumb" aria-label="<?= __('Breadcrumb') ?>">
             <a href="index.php"><?= __('Home') ?></a><span>/</span>
             <?php if ($ux_is_detail): ?>
-                <a href="index.php?search=search&amp;keywords="><?= __('Catalog') ?></a><span>/</span><?= __('Book details') ?>
-            <?php elseif ($ux_is_member): ?>
-                <?= __('My account') ?>
+                <a href="<?= ux_e(ux_page_url(ux_catalog_return_query())) ?>"><?= __('Catalog') ?></a><span>/</span><?= __('Book details') ?>
             <?php else: ?>
                 <?= ux_e($ux_title) ?>
             <?php endif; ?>
-        </nav>
+        </nav><?php endif; ?>
+        <?php if ($ux_is_detail): ?>
+            <div class="ux-page-heading">
+                <p class="ux-page-title"><?= __('Book details') ?></p>
+                <a class="ux-link" href="<?= ux_e(ux_page_url(ux_catalog_return_query())) ?>"><?= ux_icon('arrow-left', 'ux-icon-sm') ?> <?= __('Back to results') ?></a>
+            </div>
+        <?php endif; ?>
         <?php if (!$ux_is_detail && !$ux_is_member && $ux_title !== ''): ?>
             <h1 class="ux-page-title"><?= ux_e($ux_title) ?></h1>
         <?php endif; ?>
-        <div class="ux-content<?= $ux_is_detail ? ' ux-content-detail' : ' ux-card ux-content-card' ?><?= $ux_is_member ? ' ux-content-member' : '' ?>">
+        <div class="ux-content<?= $ux_is_detail ? ' ux-content-detail' : ($ux_is_member ? ' ux-content-member' : ' ux-card ux-content-card') ?>">
             <?= $main_content ?>
         </div>
     </div>

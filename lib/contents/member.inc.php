@@ -116,7 +116,7 @@ if (isset($_POST['logMeIn']) && !$is_member_login) {
     if ($wait = LoginThrottle::retryAfter('member', $username)) {
         writeLog('member', $username, 'Login', sprintf('Login BLOCKED (too many failed attempts) for member %s from address %s', $username, ip()));
         CSRF::generateToken();
-        redirect()->withMessage('wrong_password', LoginThrottle::message($wait))->to('?p=member');
+        redirect()->withMessage('wrong_password', LoginThrottle::message($wait))->to($signin_login_url ?? '?p=member');
     }
 
     // regenerate session ID to prevent session hijacking
@@ -126,8 +126,14 @@ if (isset($_POST['logMeIn']) && !$is_member_login) {
         LoginThrottle::clear('member', $username);
         // write log
         writeLog('member', $username, 'Login', sprintf(__('Login success for member %s from address %s'),$username,ip()));
-        if (isset($_GET['destination']) && Url::isValid($_GET['destination']) && Url::isSelf($_GET['destination'])) {
-            redirect($_GET['destination']);
+        $destination = is_string($_GET['destination'] ?? null) ? $_GET['destination'] : '';
+        $localBook = false;
+        if (($sysconf['template']['theme'] ?? '') === 'modern' && ($_GET['p'] ?? '') === 'signin') {
+            require_once SB . 'template/modern/functions.php';
+            $localBook = !preg_match('/[\r\n]/', $destination) && ux_reservation_signin_book($destination) !== null;
+        }
+        if ($localBook || ($destination !== '' && Url::isValid($destination) && Url::isSelf($destination))) {
+            redirect($destination);
         } else {
             redirect()->toPath('member');
         }
@@ -139,7 +145,7 @@ if (isset($_POST['logMeIn']) && !$is_member_login) {
         // message
         //simbio_security::destroySessionCookie($msg, MEMBER_COOKIES_NAME, SWB, false);
         CSRF::generateToken();
-        redirect()->withMessage('wrong_password', $logon->getError())->to('?p=member');
+        redirect()->withMessage('wrong_password', $logon->getError())->to($signin_login_url ?? '?p=member');
     }
 }
 
@@ -794,7 +800,8 @@ if ($is_member_login) :
 
     }
 
-    $section = isset($_GET['sec']) ? trim($_GET['sec']) : 'current_loan';
+    $modernMemberArea = ($sysconf['template']['theme'] ?? '') === 'modern';
+    $section = is_string($_GET['sec'] ?? null) ? trim($_GET['sec']) : ($modernMemberArea ? 'dashboard' : 'current_loan');
 
     // print digital member card
     if ($section === 'membercard') :
@@ -819,6 +826,9 @@ if ($is_member_login) :
     endif;
     ?>
 
+    <?php if ($modernMemberArea): ?>
+        <?php require SB . 'template/modern/parts/member.php'; ?>
+    <?php else: ?>
     <div class="d-flex">
         <div style="width: 16rem;" class="bg-grey-light p-4" id="member_sidebar">
             <div class="p-4">
@@ -929,6 +939,7 @@ if ($is_member_login) :
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <script type="text/javascript">
         $(document).ready(function () {
