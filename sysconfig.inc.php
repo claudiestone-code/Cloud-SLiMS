@@ -231,6 +231,10 @@ $sysconf['admin_template']['css'] = $sysconf['admin_template']['dir'].'/'.$sysco
 
 /* OPAC */
 $sysconf['opac_result_num'] = 10;
+// Public "top readers" list (api/member/top and the default theme's home page section).
+// It shows borrowers' names, photos and loan counts to anyone, so it is off. Only switch it
+// on with the school's and parents' consent.
+$sysconf['opac_show_top_members'] = false;
 
 /* Biblio module */
 $sysconf['biblio_result_num'] = 30;

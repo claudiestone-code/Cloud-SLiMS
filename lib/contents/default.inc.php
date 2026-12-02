@@ -26,6 +26,7 @@ use SLiMS\SearchEngine\Criteria;
 use SLiMS\SearchEngine\DefaultEngine;
 use SLiMS\SearchEngine\Engine;
 use SLiMS\SearchEngine\FuzzySearchEngine;
+use SLiMS\SearchEngine\IdentifierLookup;
 
 // if we are in searching mode
 if (isset($_GET['search'])) {
@@ -92,6 +93,24 @@ if (isset($_GET['search'])) {
                     foreach (['title', 'author', 'subject'] as $item) $criteria->or($item, $keywords);
                 }
             }
+        }
+
+        // ISBN/ISSN numbers and copy barcodes: the fuzzy word index cannot match them
+        // (it splits an ISBN at its dashes and stores no barcodes), so look them up
+        // directly and show the exact record when there is one.
+        $identifier = null;
+        if (empty($searched_fields) || isset($_GET['filter'])) {
+            if ($keywords !== '') $identifier = IdentifierLookup::find($keywords);
+        } elseif (count($searched_fields) === 1 && in_array(current($searched_fields), ['isbn', 'itemcode'], true)) {
+            $identifierField = current($searched_fields);
+            $identifierValue = !is_array($_GET[$identifierField]) ? trim(strip_tags(urldecode($_GET[$identifierField]))) : '';
+            $identifier = IdentifierLookup::find($identifierValue, [$identifierField]);
+        }
+        if ($identifier !== null) {
+            $engine = new DefaultEngine;
+            $engine->setLimit(config('opac_result_num', 10));
+            $criteria = new Criteria;
+            foreach ($identifier['values'] as $identifierStored) $criteria->or($identifier['field'], $identifierStored);
         }
 
         // filter

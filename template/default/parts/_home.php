@@ -90,7 +90,7 @@
 </section>
 <?php endif; ?>
 
-<?php if ($sysconf['template']['classic_top_reader']) : ?>
+<?php if ($sysconf['template']['classic_top_reader'] && !empty($sysconf['opac_show_top_members'])) : ?>
 <section class="mt-5 bg-white">
     <div class="container py-5">
         <h4 class="mb-4">

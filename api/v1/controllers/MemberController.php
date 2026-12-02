@@ -27,6 +27,13 @@ class MemberController extends Controller
     }
 
     function getTopMember() {
+        // names, photos and loan counts of borrowers are personal data: only published when
+        // the library has switched the list on (sysconfig: opac_show_top_members)
+        if (empty($this->sysconf['opac_show_top_members'])) {
+            parent::withJson([]);
+            return;
+        }
+
         $limit = 3;
         $year = date('Y');
         $sql = "SELECT m.member_name, mm.member_type_name, m.member_image, COUNT(*) AS total, GROUP_CONCAT(i.biblio_id SEPARATOR ';') AS biblio_id

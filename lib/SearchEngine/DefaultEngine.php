@@ -99,6 +99,7 @@ class DefaultEngine extends Contract
         // location
         $sql_group = 'group by b.biblio_id';
         if (!is_null($this->criteria->location) || !is_null($this->criteria->colltype)
+            || !is_null($this->criteria->itemcode) || !is_null($this->criteria->itemcallnumber)
             || !is_null($this->filter->location) || !is_null($this->filter->colltype)
             || !is_null($this->filter->availability)) {
             $sql_join .= 'left join item as i on b.biblio_id=i.biblio_id ';
