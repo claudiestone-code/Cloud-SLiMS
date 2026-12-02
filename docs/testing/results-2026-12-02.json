@@ -1,0 +1,650 @@
+[
+ {
+  "id": "TC-01",
+  "req": "FR5",
+  "scenario": "Valid staff sign-in",
+  "expected": "Staff dashboard opens.",
+  "steps": [
+   "Open the sign-in page",
+   "Enter staff username admin and the first-start password",
+   "Select Sign in"
+  ],
+  "actual": "Redirected to /admin/index.php; dashboard shows the signed-in Administrator.",
+  "outcome": "Pass",
+  "evidence": [
+   "POST /index.php?p=signin (admin) -> /admin/index.php HTTP 200"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:08"
+ },
+ {
+  "id": "TC-02",
+  "req": "FR5, NFR1",
+  "scenario": "Wrong password and unknown username",
+  "expected": "Generic error and no authenticated session.",
+  "steps": [
+   "Sign in as admin with a wrong password",
+   "Sign in as nosuchuser",
+   "Open /admin/index.php in the same browser"
+  ],
+  "actual": "Both attempts show the same message: \"Unable to log in Invalid member ID, staff username, or password. Please try again.\". The admin area then refuses the session.",
+  "outcome": "Pass",
+  "evidence": [
+   "wrong password -> /?p=login: Unable to log in Invalid member ID, staff username, or password. Please try again.",
+   "unknown username -> /?p=login: Unable to log in Invalid member ID, staff username, or password. Please try again.",
+   "GET /admin/index.php with that session -> You are not authorized to view this section"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:08"
+ },
+ {
+  "id": "TC-03",
+  "req": "NFR1",
+  "scenario": "Repeated failed sign-in",
+  "expected": "Configured rate limit applies and clears as documented.",
+  "steps": [
+   "Enter a wrong password for rina 5 times",
+   "Enter the correct password",
+   "Remove the lock (handover note) and sign in again"
+  ],
+  "actual": "After 5 wrong passwords the correct password was refused with \"Unable to log in Too many failed attempts. Please try again in 15 minute(s).\". Throttle row (attempts, seconds locked): 5\t-1796225229. After the documented reset the librarian signed in.",
+  "outcome": "Pass",
+  "evidence": [
+   "6th attempt (correct password): Unable to log in Too many failed attempts. Please try again in 15 minute(s).",
+   "login_throttle: 5\t-1796225229",
+   "after reset -> /admin/index.php"
+  ],
+  "note": "Limit: 5 failures per account or 20 per address in 15 minutes; lock lasts 15 minutes (lib/Auth/LoginThrottle.php).",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-04",
+  "req": "FR12",
+  "scenario": "Approved member sign-in",
+  "expected": "Member sees their own records. Administration remains restricted.",
+  "steps": [
+   "Sign in with member ID 1740838",
+   "Check the member area",
+   "Open /admin/index.php"
+  ],
+  "actual": "Member area opened for Siti Rahma (/?p=member). Opening /admin/index.php with the member session: \"You are not authorized to view this section\".",
+  "outcome": "Pass",
+  "evidence": [
+   "POST signin 1740838 -> /?p=member",
+   "GET /admin/index.php -> You are not authorized to view this section"
+  ],
+  "note": "Whether students may sign in is a school decision (TEAM INPUT U2).",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-05",
+  "req": "FR2",
+  "scenario": "Search known title and author",
+  "expected": "Matching books and availability appear.",
+  "steps": [
+   "Search the public catalog for Cathedral",
+   "Search for the author Raymond"
+  ],
+  "actual": "Title word \"Cathedral\": found. Author \"Raymond\": found. Availability shown: Available.",
+  "outcome": "Pass",
+  "evidence": [
+   "GET /index.php?search=search&keywords=Cathedral",
+   "GET /index.php?search=search&keywords=Raymond"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-06",
+  "req": "FR2",
+  "scenario": "Search known ISBN and copy barcode",
+  "expected": "Correct title and copy appear.",
+  "steps": [
+   "Search ISBN 0-596-00108-8 with and without dashes, in the search box and the advanced ISBN field",
+   "Search copy barcode B00007",
+   "Repeat in staff Bibliography search (field ISBN) and the staff copy list"
+  ],
+  "actual": "Public catalog: keywords=0-596-00108-8 (as printed): not found (0 results); keywords=0596001088 (no dashes): not found (0 results); advanced isbn=0-596-00108-8: found (1 results); advanced isbn=0596001088: not found (0 results); copy barcode B00007: not found. Staff side: staff Bibliography search ISBN 0-596-00108-8: 0 found; staff Bibliography search ISBN 0596001088: 0 found; staff copy list barcode B00007: 0 found. Search index holds 0 of 15 titles.",
+  "outcome": "Fail",
+  "evidence": [
+   "keywords=0-596-00108-8 (as printed) -> not found (0 results)",
+   "keywords=0596001088 (no dashes) -> not found (0 results)",
+   "advanced isbn=0-596-00108-8 -> found (1 results)",
+   "advanced isbn=0596001088 -> not found (0 results)",
+   "public keywords=B00007 -> not found",
+   "staff Bibliography search ISBN 0-596-00108-8: 0 found",
+   "staff Bibliography search ISBN 0596001088: 0 found",
+   "staff copy list barcode B00007: 0 found",
+   "search_biblio rows 0 / biblio rows 15"
+  ],
+  "note": "Defect D-45 (public ISBN search). The sample titles are also missing from the search index on a new install (D-50); see the index re-check in the run notes.",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-07",
+  "req": "FR3",
+  "scenario": "Reject empty title, then save valid title",
+  "expected": "Validation rejects empty title. Valid title saves and opens.",
+  "steps": [
+   "Open Bibliography > Add book",
+   "Save with an empty title",
+   "Save Negeri 5 Menara with author, ISBN, publisher, year",
+   "Search the catalog"
+  ],
+  "actual": "Empty title: \"Title is required.\", titles 15 -> 15. Valid title saved as biblio_id 16 and found by catalog search: True.",
+  "outcome": "Pass",
+  "evidence": [
+   "empty title -> Title is required.",
+   "biblio count 15 -> 15",
+   "saved biblio_id 16",
+   "GET /index.php?search=search&keywords=Menara -> listed"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-08",
+  "req": "FR3, NFR4",
+  "scenario": "Create copy, then reuse its barcode",
+  "expected": "First copy saves. Duplicate is rejected.",
+  "steps": [
+   "Open Add physical copy for the new book",
+   "Save with the suggested barcode, shelf A-04, condition Good",
+   "Try to save another copy with the same barcode"
+  ],
+  "actual": "Copy saved: B00011 / A-04 / Good. Second copy with B00011: \"Barcode B00011 is already used by another copy. Each copy needs its own barcode.\"; copies with that barcode: 1.",
+  "outcome": "Pass",
+  "evidence": [
+   "item row: B00011\tA-04\tGood",
+   "duplicate -> Barcode B00011 is already used by another copy. Each copy needs its own barcode.",
+   "COUNT(item_code=B00011) = 1"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-09",
+  "req": "FR4",
+  "scenario": "Create member and find by ID",
+  "expected": "Record is findable in Membership and Circulation.",
+  "steps": [
+   "Members > Add new member: 1740850 Rizky Ananda",
+   "Search Members for 1740850",
+   "Circulation: start a transaction for 1740850"
+  ],
+  "actual": "Save: \"New Member Data Successfully Saved\". Membership search 1740850: found. Circulation start 1740850: loan screen for Rizky Ananda.",
+  "outcome": "Pass",
+  "evidence": [
+   "POST membership/index.php -> New Member Data Successfully Saved",
+   "membership search -> Rizky Ananda listed",
+   "circulation start -> member found"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-10",
+  "req": "FR6",
+  "scenario": "Checkout with eligible member and available copy",
+  "expected": "One loan and due date are recorded.",
+  "steps": [
+   "Circulation: start transaction for 1740838",
+   "Scan copy B00001",
+   "Finish transaction"
+  ],
+  "actual": "Loan rows for 1740838: B00001 / 2026-12-02 / 2026-12-09 / 1 / 0. Expected due date 2026-12-09. Public book page shows the copy on loan: True.",
+  "outcome": "Pass",
+  "evidence": [
+   "loan: B00001\t2026-12-02\t2026-12-09\t1\t0",
+   "show_detail id=8 -> On loan shown"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-11",
+  "req": "FR6",
+  "scenario": "Enter unknown member ID",
+  "expected": "No loan screen or recorded loan.",
+  "steps": [
+   "Circulation: start a transaction for member ID 9999999"
+  ],
+  "actual": "\"Member ID 9999999 not valid (unregistered in database)\"; loan rows 1 -> 1.",
+  "outcome": "Pass",
+  "evidence": [
+   "start 9999999 -> Member ID 9999999 not valid (unregistered in database)",
+   "COUNT(loan) 1 -> 1"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-12",
+  "req": "FR6",
+  "scenario": "Try expired or pending member",
+  "expected": "Checkout is blocked.",
+  "steps": [
+   "Start a transaction for expired member 1740840 and scan B00003",
+   "Repeat for pending member 1740841"
+  ],
+  "actual": "Expired 1740840: \"Loan NOT PERMITTED! Membership already EXPIRED!\". Pending 1740841: \"Loan NOT PERMITTED! Membership under PENDING State!\". Loan rows 1 -> 1.",
+  "outcome": "Pass",
+  "evidence": [
+   "expired -> Loan NOT PERMITTED! Membership already EXPIRED!",
+   "pending start -> Circulation Remember to click Finish Transaction once all loans/returns are complete. Unsaved data will not be saved if the session ends. Finish Transaction (Es",
+   "pending scan -> Loan NOT PERMITTED! Membership under PENDING State!",
+   "COUNT(loan) 1 -> 1"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-13",
+  "req": "FR6",
+  "scenario": "Try copy on loan to another member",
+  "expected": "Copy rejected. Existing loan is unchanged.",
+  "steps": [
+   "Start a transaction for 1740839",
+   "Scan B00001 (on loan to 1740838)"
+  ],
+  "actual": "\"This Item is currently not available\"; open loan of B00001 still belongs to 1740838.",
+  "outcome": "Pass",
+  "evidence": [
+   "scan B00001 for 1740839 -> This Item is currently not available",
+   "open loan owner: 1740838"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-14",
+  "req": "FR6",
+  "scenario": "Try checkout beyond the loan limit",
+  "expected": "Limit is enforced and no extra loan is created.",
+  "steps": [
+   "Start a transaction for 1740838 (already holds 1 loan)",
+   "Scan B00002",
+   "Scan B00003"
+  ],
+  "actual": "With a limit of 2: second copy accepted, third copy refused with \"Loan Limit Reached!\". Active loans for 1740838: 2.",
+  "outcome": "Pass",
+  "evidence": [
+   "scan B00003 -> Loan Limit Reached!",
+   "active loans: 2"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-15",
+  "req": "FR6, NFR4",
+  "scenario": "Scan unknown barcode",
+  "expected": "Clear error and unchanged loan session.",
+  "steps": [
+   "In the 1740839 transaction from TC-13, scan XX-404"
+  ],
+  "actual": "Scanning XX-404 for 1740839: \"This Item is not registered in database\". After finishing, loans for 1740839: 0.",
+  "outcome": "Pass",
+  "evidence": [
+   "scan XX-404 -> This Item is not registered in database",
+   "COUNT(loan 1740839) = 0"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-16",
+  "req": "FR9",
+  "scenario": "Enter member and copy codes manually",
+  "expected": "Same eligibility checks as scanned input.",
+  "steps": [
+   "Circulation: click the member field and type 1740850 slowly, click Start checkout",
+   "Type B00005 in the copy field and click the button",
+   "Finish",
+   "Repeat with expired member 1740840"
+  ],
+  "actual": "Typed by hand with mouse clicks: member 1740850 opened (true), copy B00005 added (true), loan saved (1 row). Expired member 1740840 typed by hand: blocked with the same \"Membership already EXPIRED\" check (true); loans for 1740840: 0.",
+  "outcome": "Pass",
+  "evidence": [
+   "manual member + copy -> loan rows 1",
+   "expired member, typed -> blocked (EXPIRED)",
+   "screenshots TC-16-manual-entry.png, TC-16-expired-member-blocked.png"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:31"
+ },
+ {
+  "id": "TC-17",
+  "req": "FR6",
+  "scenario": "Abandon session and verify save on finish",
+  "expected": "No completed loan before finish. Successful finish creates one record.",
+  "steps": [
+   "Start a transaction for 1740839 and scan B00004",
+   "Log out without Finish",
+   "Start again, scan B00004, press Finish twice"
+  ],
+  "actual": "Loan rows for B00004: 0 while scanning, 0 after leaving without Finish, 1 after Finish (pressed twice).",
+  "outcome": "Pass",
+  "evidence": [
+   "COUNT(loan B00004): 0 / 0 / 1"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-18",
+  "req": "FR7",
+  "scenario": "Return a non-overdue copy",
+  "expected": "Loan closes, copy becomes available and no fine applies.",
+  "steps": [
+   "Circulation > Quick Return: scan B00004",
+   "Scan B00004 again"
+  ],
+  "actual": "Return of B00004: is_return=1, return_date=2026-12-02, open loans for the copy=0, fines for 1740839=0. Second return: \"This is item already returned or not exists in loan database\".",
+  "outcome": "Pass",
+  "evidence": [
+   "quick return -> Item B00004 successfully returned on&nbsp;2026-12-02 Title Pigs at the trough : how corporate greed and political corruption are undermining America Member Name",
+   "loan: ['1', '2026-12-02']",
+   "fines: 0",
+   "repeat return -> This is item already returned or not exists in loan database"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-19",
+  "req": "FR7",
+  "scenario": "Return overdue copy with a configured fine",
+  "expected": "Loan closes and the fine follows the approved rule.",
+  "steps": [
+   "Test set-up: move the loan of B00002 to 10 days ago (due 3 days ago) to simulate time passing",
+   "Quick Return B00002"
+  ],
+  "actual": "Copy B00002 returned 3 days after its due date. Loan closed: True. Fine recorded: 3000 / Overdue fines for item B00002 (rule: Rp 1,000 per day).",
+  "outcome": "Pass",
+  "evidence": [
+   "quick return -> Item B00002 successfully returned on&nbsp;2026-12-02 Title PostgreSQL : a comprehensive guide to building, programming, and administering PostgreSQL databases O",
+   "fines: 3000\tOverdue fines for item B00002"
+  ],
+  "note": "The fine rule under test (Rp 1,000 per day) is a test setting; the school must approve the real rule.",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-20",
+  "req": "FR8, FR12",
+  "scenario": "Review current and past loans",
+  "expected": "Staff see the chosen member's loans. An approved member sees only their own.",
+  "steps": [
+   "Staff: start a transaction for 1740838",
+   "Student 1740838: open My loans and loan history",
+   "Student 1740839: open the same pages with Siti's ID in the address"
+  ],
+  "actual": "Staff circulation screen for 1740838 lists B00001: True. Siti sees her current loan: True, her history: True. Budi, requesting Siti's ID in the URL, sees none of Siti's loans: True.",
+  "outcome": "Pass",
+  "evidence": [
+   "staff: circulation start 1740838 lists B00001",
+   "member 1740838 current loan page contains 'Ajax': True",
+   "member 1740838 history contains returned loan: True",
+   "member 1740839 with ?memberID=1740838 -> Siti's data shown: False"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:09"
+ },
+ {
+  "id": "TC-21",
+  "req": "FR13, FR6",
+  "scenario": "Check approved reservation limits",
+  "expected": "An eligible reservation is recorded. Over-limit or conflicting requests are blocked.",
+  "steps": [
+   "Student 1740839 adds Ajax to the basket and reserves it",
+   "Reserves the same title again",
+   "Adds two more titles and reserves them"
+  ],
+  "actual": "Reserve Ajax: \"Ajax : creating Web pages with asynchronous JavaScript and XML reserved successfully\" (rows: 1). Same title again: \"Ajax : creating Web pages with asynchronous JavaScript and XML already reseved\" (rows: 1). Two more titles with a limit of 2: \"Reserve limit reached\" (rows: 1). Staff reservation page lists the request: True.",
+  "outcome": "Pass",
+  "evidence": [
+   "reserve biblio 8 -> Ajax : creating Web pages with asynchronous JavaScript and XML reserved successfully",
+   "again -> Ajax : creating Web pages with asynchronous JavaScript and XML already reseved",
+   "biblio 6 + 15 -> Reserve limit reached",
+   "rows: 1/1/1",
+   "admin Reservations page lists Budi: True"
+  ],
+  "note": "Whether students may reserve is a school decision (TEAM INPUT U2).",
+  "time": "2026-12-02 15:27:10"
+ },
+ {
+  "id": "TC-22",
+  "req": "FR10, NFR3",
+  "scenario": "Run authorised database export",
+  "expected": "Dump is produced and only authorised users can access it.",
+  "steps": [
+   "System > Data & backups > Run backup now (admin)",
+   "Open the backup file's address directly",
+   "Try to start a backup as librarian and signed out"
+  ],
+  "actual": "Backup backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz (32 KB) created in 3.0 s. Direct download by URL: HTTP -. Librarian: \"You don't have enough privileges to view this section\". Signed out: \"You are not authorized to view this section\".",
+  "outcome": "Pass",
+  "evidence": [
+   "backup file: files/backup/backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz (33089 bytes)",
+   "GET /files/backup/backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz -> HTTP -",
+   "librarian POST backup_proc -> You don't have enough privileges to view this section",
+   "anonymous POST backup_proc -> You are not authorized to view this section"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:13"
+ },
+ {
+  "id": "TC-23",
+  "req": "FR10, FR11",
+  "scenario": "Restore database and files to isolated environment",
+  "expected": "Counts and sample relationships match. Sign-in, loans and attachments work.",
+  "steps": [
+   "Extract the SQL file from the backup",
+   "Import it into an empty database",
+   "Copy the images and repository folders",
+   "Start a second copy of the application on the restored data",
+   "Compare every table and test sign-in, a loan and an attachment"
+  ],
+  "actual": "Database restored from backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz into a separate database and a second copy of the application. 62 of 62 tables restored with identical row counts and checksums; images and repository folders copied separately. On the restored copy staff sign-in, Siti's open loan and the PDF attachment (same SHA-256) work.",
+  "outcome": "Pass",
+  "evidence": [
+   "backup: backup_20261202_222712_390104744f2eb93f4ae2944f.sql.tar.gz",
+   "restore into slims_tc_restore: 0.2 s",
+   "tables: 62 source / 62 restored",
+   "tables with different row count or checksum: none (excluded: backup_log and system_log, which record the backup itself after the dump)",
+   "key counts (source = restored): biblio 16, item 11, member 5, open loans 1, fines 1, reserve 1",
+   "restored copy: admin sign-in True, Siti's open loan visible True",
+   "attachment test-guide.pdf via fstream-pdf: HTTP 200, sha256 equal True"
+  ],
+  "note": "SLiMS backups contain the database only. Files must be copied separately (done by hand in this test). Off-site copy, encryption and schedule: TEAM INPUT U4.",
+  "time": "2026-12-02 15:27:15"
+ },
+ {
+  "id": "TC-24",
+  "req": "FR11, FR1",
+  "scenario": "Compare opening dataset counts against source",
+  "expected": "Titles, copies, members and active loans reconcile or differences are approved.",
+  "steps": [
+   "Run the counts on the imported school data",
+   "Compare with the school's source counts",
+   "Record and approve differences"
+  ],
+  "actual": "Not run: no approved school dataset exists yet. Counts in the test build (demo data): titles 16, copies 11, members 5, active loans 1.",
+  "outcome": "Blocked",
+  "evidence": [
+   "Reconciliation query prepared: SELECT COUNT(*) FROM biblio / item / member / loan WHERE is_return=0"
+  ],
+  "note": "Needs the school's recovered or approved records (TEAM INPUT U1).",
+  "time": "2026-12-02 15:27:15"
+ },
+ {
+  "id": "TC-25",
+  "req": "FR5, NFR1",
+  "scenario": "Check staff and signed-out access restrictions",
+  "expected": "Unprivileged users cannot open restricted functions.",
+  "steps": [
+   "Open an admin page signed out",
+   "Open System as librarian rina",
+   "Open Members with a student session",
+   "Submit an admin form from another website"
+  ],
+  "actual": "Signed out: \"You are not authorized to view this section\". Librarian on System: \"You don't have enough privileges to view this section\" (Circulation still opens). Student session on Members: \"You are not authorized to view this section\". Form posted from another website: HTTP 403.",
+  "outcome": "Pass",
+  "evidence": [
+   "anonymous book_add.php -> You are not authorized to view this section",
+   "librarian system/index.php -> You don't have enough privileges to view this section",
+   "librarian circulation/index.php -> opens",
+   "student membership/index.php -> You are not authorized to view this section",
+   "cross-site POST -> HTTP 403"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:15"
+ },
+ {
+  "id": "TC-26",
+  "req": "NFR1",
+  "scenario": "Check staging HTTPS and session settings",
+  "expected": "Valid HTTPS, clear redirects and approved session security settings.",
+  "steps": [
+   "Open the staging address over HTTPS",
+   "Check the certificate and the HTTP-to-HTTPS redirect",
+   "Check that cookies carry Secure, HttpOnly and SameSite"
+  ],
+  "actual": "Not run: there is no staging or production host with HTTPS yet. Over local HTTP the session cookie is set as: SenayanMember=3ickerb33ouvcf6kbr5s70l0ji; expires=Thu, 03 Dec 2026 03:27:15 GMT; Max-Age=43200; path=/; HttpOnly; SameSite=Lax",
+  "outcome": "Blocked",
+  "evidence": [
+   "Set-Cookie (HTTP, local): SenayanMember=3ickerb33ouvcf6kbr5s70l0ji; expires=Thu, 03 Dec 2026 03:27:15 GMT; Max-Age=43200; path=/; HttpOnly; SameSite=Lax"
+  ],
+  "note": "Needs the hosting decision and an HTTPS address (TEAM INPUT U7).",
+  "time": "2026-12-02 15:27:15"
+ },
+ {
+  "id": "TC-27",
+  "req": "NFR1",
+  "scenario": "Check installer is disabled after deployment",
+  "expected": "Installer unavailable to normal users.",
+  "steps": [
+   "Open /install/ on the deployed site"
+  ],
+  "actual": "/install/ -> HTTP 404; /install/index.php -> HTTP 404. The Docker build deletes the installer folder.",
+  "outcome": "Pass",
+  "evidence": [
+   "GET /install/ -> 404",
+   "GET /install/index.php -> 404"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:27:15"
+ },
+ {
+  "id": "TC-28",
+  "req": "NFR2",
+  "scenario": "Review database isolation and account grants",
+  "expected": "External access is restricted and the app account uses least privilege.",
+  "steps": [
+   "Read .env.example and docker-compose.yml",
+   "Check which account config/database.php uses and its grants"
+  ],
+  "actual": "The database port is published on 127.0.0.1 only: True. But the shipped configuration connects as DB_USER=root (the MariaDB superuser), so the application has every privilege on every database.",
+  "outcome": "Fail",
+  "evidence": [
+   ".env.example DB_USER=root",
+   "docker-compose.yml db port binding 127.0.0.1 only: True",
+   "entrypoint.sh writes these values into config/database.php"
+  ],
+  "note": "Defect D-48 / DEF-30: create a dedicated account with rights on the SLiMS database only.",
+  "time": "2026-12-02 15:27:15"
+ },
+ {
+  "id": "TC-29",
+  "req": "NFR4",
+  "scenario": "Check school workstation and USB scanner",
+  "expected": "Complete card and copy codes enter the intended fields.",
+  "steps": [
+   "Open Circulation",
+   "Send 1740839 + Enter at scanner speed",
+   "Send B00009 + Enter at scanner speed",
+   "Finish"
+  ],
+  "actual": "Simulated only (no physical scanner): codes typed at scanner speed and ended with Enter. Cursor starts in the member field: true. After the card scan the cursor is in the copy field: true. Member found: true; copy B00009 added: true; loan saved: 1 row.",
+  "outcome": "Partial",
+  "evidence": [
+   "focus on load: memberID",
+   "focus after member scan: tempLoanID",
+   "loan rows: 1",
+   "screenshot TC-29-scanner-simulation.png"
+  ],
+  "note": "The real check with the school scanner and workstation is UAT-2 / TEAM INPUT U5.",
+  "time": "2026-12-02 15:27:37"
+ },
+ {
+  "id": "TC-30",
+  "req": "NFR5",
+  "scenario": "Check supported desktop and phone browsers",
+  "expected": "Core pages render and work at expected viewport sizes.",
+  "steps": [
+   "Open the public, member and staff pages at desktop and phone sizes"
+  ],
+  "actual": "Chromium at 1366x768 and at phone size (390x844): 16 page checks, all HTTP 200 without horizontal scrolling or script errors: true. Firefox and Safari were not available in the test environment.",
+  "outcome": "Partial",
+  "evidence": [
+   "desktop 1366x768 home: HTTP 200, horizontal overflow 0px",
+   "desktop 1366x768 search: HTTP 200, horizontal overflow 0px",
+   "desktop 1366x768 detail: HTTP 200, horizontal overflow 0px",
+   "desktop 1366x768 login: HTTP 200, horizontal overflow 0px",
+   "desktop 1366x768 member-area: HTTP 200, horizontal overflow 0px",
+   "desktop 1366x768 admin-overview: HTTP 200, horizontal overflow 0px",
+   "desktop 1366x768 admin-circulation: HTTP 200, horizontal overflow 0px",
+   "desktop 1366x768 admin-bibliography: HTTP 200, horizontal overflow 0px",
+   "phone 390x844 home: HTTP 200, horizontal overflow 0px",
+   "phone 390x844 search: HTTP 200, horizontal overflow 0px",
+   "phone 390x844 detail: HTTP 200, horizontal overflow 0px",
+   "phone 390x844 login: HTTP 200, horizontal overflow 0px",
+   "phone 390x844 member-area: HTTP 200, horizontal overflow 0px",
+   "phone 390x844 admin-overview: HTTP 200, horizontal overflow 0px",
+   "phone 390x844 admin-circulation: HTTP 200, horizontal overflow 0px",
+   "phone 390x844 admin-bibliography: HTTP 200, horizontal overflow 0px"
+  ],
+  "note": "Pass for Chromium (Chrome/Edge engine). Firefox and Safari still need a manual check (UAT-4 on a student phone).",
+  "time": "2026-12-02 15:28:01"
+ },
+ {
+  "id": "TC-31",
+  "req": "NFR8, NFR10",
+  "scenario": "Review public-facing patron data",
+  "expected": "Public users cannot see private member or loan details.",
+  "steps": [
+   "Sign out",
+   "Open the public pages and the public API addresses",
+   "Look for member names, IDs or loans"
+  ],
+  "actual": "Signed out, the public API /index.php?p=api/member/top returns students' names, member type, photo and number of loans this year: [{\"name\":\"Siti Rahma\",\"type\":\"Standard\",\"image\":\".\\/lib\\/minigalnano\\/createthumb.php?filename=images\\/default\\/image.png&width=120\",\"total\":\"2\",\"total_title\":2. Other public pages showed no member data.",
+  "outcome": "Fail",
+  "evidence": [
+   "api member/top: contains ['Siti Rahma', 'Budi Santoso']",
+   "checked: home, search, detail, api member/top, api loan/summary, api biblio/popular, member page signed out",
+   "note: /api/loan/summary and /api/item/total/* also answer signed-out requests, with totals only (no personal data)"
+  ],
+  "note": "New defect D-49 (matches DEF-33): remove or restrict /api/member/top.",
+  "time": "2026-12-02 15:27:15"
+ },
+ {
+  "id": "REG-01",
+  "req": "FR5",
+  "scenario": "Back button after sign-in, then log out (regression for D-44)",
+  "expected": "Ends on the sign-in page, no redirect loop.",
+  "steps": [
+   "Sign in as admin",
+   "Press Back",
+   "Open the dashboard again",
+   "Log out and wait"
+  ],
+  "actual": "Final page /index.php?p=login; page loads in the 4 s after logout: 0; alerts: none.",
+  "outcome": "Pass",
+  "evidence": [
+   "navigation: /index.php?p=login > /admin/index.php > /index.php?p=login > /admin/index.php > /admin/logout.php > /index.php?p=login",
+   "screenshot REG-01-after-logout.png"
+  ],
+  "note": "",
+  "time": "2026-12-02 15:28:12"
+ }
+]
