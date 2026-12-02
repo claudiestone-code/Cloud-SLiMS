@@ -4,20 +4,24 @@ Test documentation for the Cloud-SLiMS project (audit items A7.1 to A7.5, B4.1 a
 
 | File | What it is |
 | --- | --- |
-| `system-test-record-2026-12-02.md` | Execution record of the 31 system test cases in the final report (Appendix A), run on commit `6002663` |
+| `system-test-record-2026-12-02.md` | First run of the 31 system test cases in the final report (Appendix A), on commit `6002663` |
+| `system-test-record-2026-12-02-retest.md` | Retest of all 31 cases after the fixes for D-45 and D-49, on commit `ec642a2` (current) |
 | `defect-log.md` | Open and retested defects |
-| `results-2026-12-02.json` | The same results in machine-readable form |
-| `evidence/` | Screenshots taken during the run (file names start with the test case ID) |
+| `results-2026-12-02*.json` | The same results in machine-readable form |
+| `evidence/` | Screenshots from the first run (file names start with the test case ID); `evidence/retest/` from the retest |
 | `scripts/` | Everything needed to repeat the run |
 | `user-acceptance-test-pack.md` | Script and sign-off sheet for the acceptance test with the librarian and school IT |
 
-## Result of the 2 December 2026 run
+## Current result (retest on ec642a2, 2 December 2026)
 
-24 passed, 3 failed, 2 partial, 2 blocked out of 31 cases.
+26 passed, 1 failed, 2 partial, 2 blocked out of 31 cases.
 
-- **Failed:** TC-06 public ISBN and barcode search (D-45), TC-28 database runs as root (D-48), TC-31 public API shows student names (D-49).
+- **Fixed and retested:** TC-06 ISBN and barcode search (D-45), TC-31 student names on a public API (D-49).
+- **Failed:** TC-28 database runs as root (D-48).
 - **Partial:** TC-29 (scanner simulated, physical scanner still to test), TC-30 (Chromium only).
 - **Blocked:** TC-24 (needs the school's approved records), TC-26 (needs an HTTPS host).
+
+The first run on `6002663` had 24 passed and 3 failed (TC-06, TC-28, TC-31).
 
 ## Repeating the run
 
@@ -50,4 +54,4 @@ The test data contains fictional people only. Never run these scripts against th
 
 ## After installing or importing records
 
-Run **System > Biblio Indexes > Empty Index**, then **Re-create Index**. Without it, staff searches miss records that were loaded directly into the database (D-50).
+Run **System > Biblio Indexes > Empty Index**, then **Re-create Index**. Without it, staff searches miss records that were loaded directly into the database, and once the first book is added through the form the public catalog also stops finding them (D-50).

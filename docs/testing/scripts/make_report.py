@@ -22,8 +22,8 @@ cases = [r for r in res if r["id"].startswith("TC-")]
 count = {k: sum(r["outcome"] == k for r in cases) for k in ("Pass", "Fail", "Partial", "Blocked")}
 
 META = [
-    ("Revision tested", "Branch `design-revisions`, commit `6002663b5b64e3eb16a087a405b3af8a9915c480` (\"UI revisions\"), exported with `git archive`"),
-    ("Date and time", f"2 December 2026, {started} to {finished} (22:27 to 22:28 WIB)"),
+    ("Revision tested", os.environ.get("TC_REV_DESC", "Branch `design-revisions`, commit `6002663b5b64e3eb16a087a405b3af8a9915c480` (\"UI revisions\"), exported with `git archive`")),
+    ("Date and time", f"2 December 2026, {started} to {finished} " + os.environ.get("TC_WIB", "(22:27 to 22:28 WIB)")),
     ("Tester", "Automated run with the scripts in this folder, executed by Claude (AI assistant) at the team's request. Team reviewer: ____________________"),
     ("Environment", "Ubuntu 24.04, Apache 2.4.58 with PHP 8.3.6 (mod_php), MariaDB 10.11.14, Chromium (Playwright) for browser cases. "
                     "Deployed the way the Dockerfile does it: `composer install --no-dev`, installer folder removed, production mode, "
@@ -38,19 +38,20 @@ META = [
 ]
 
 DEFECTS = [
-    ("D-45", "Medium", "Open", "TC-06",
+    ("D-45", "Medium", os.environ.get("TC_D45", "Open"), "TC-06",
      "Public catalog: searching an ISBN (with or without dashes, search box or advanced ISBN field) or a copy barcode does not find the book. Staff search finds it once the index is rebuilt (see D-50).",
      "Fix the public search for ISBN/barcode, or confirm with the school that staff-side ISBN search is enough (TEAM INPUT U2)."),
     ("D-48 / DEF-30", "Medium", "Open", "TC-28",
      "The shipped configuration connects to MariaDB as `root`, so the application has every privilege on every database (NFR2 not met). The database port itself is bound to 127.0.0.1 only.",
      "Create a dedicated account with rights on the SLiMS database only and use it in `.env`; retest TC-28."),
-    ("D-49 / DEF-33", "High", "Open (new)", "TC-31",
+    ("D-49 / DEF-33", "High", os.environ.get("TC_D49", "Open (new)"), "TC-31",
      "Signed-out visitors can open `index.php?p=api/member/top`, which returns the names, member type, photo and number of loans of the three most active borrowers this year (students are minors).",
      "Remove the route or require a staff session; retest TC-31."),
     ("D-50", "Medium", "Open (new)", "TC-06 (run note)",
      "On a new install the sample records are not in the search index, so staff Bibliography search and the copy list miss them. "
      "System > Biblio Indexes > Empty Index, then Re-create Index fixes it (verified after the run). Records added through the forms are indexed automatically.",
-     "Add the re-index step to the README and handover note, and run it after every bulk import of school records."),
+     "Add the re-index step to the README and handover note, and run it after every bulk import of school records."
+     + os.environ.get("TC_D50_EXTRA", "")),
     ("D-51", "Low", "Open (new)", "TC-16 screenshot",
      "Circulation, Loans tab: the Loan button next to the barcode field is styled as plain text in the modern theme.",
      "Style it as a button; scanning with Enter is not affected."),
@@ -79,7 +80,7 @@ def md_escape(s):
 
 
 # ------------------------------------------------------------------ Markdown
-md = ["# System test record: 2 December 2026", "",
+md = [os.environ.get("TC_TITLE", "# System test record: 2 December 2026"), "",
       f"**Result:** {count['Pass']} passed, {count['Fail']} failed, {count['Partial']} partial, {count['Blocked']} blocked "
       f"out of {len(cases)} cases (Final Draft, Appendix A). Regression check REG-01 passed.", ""]
 md += ["## Run details", "", "| Item | Value |", "| --- | --- |"] + [f"| {k} | {md_escape(v)} |" for k, v in META] + [""]

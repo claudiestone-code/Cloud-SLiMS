@@ -173,6 +173,7 @@ isbn_checks = {
     "keywords=0596001088 (no dashes)": catalog(keywords="0596001088"),
     "advanced isbn=0-596-00108-8": catalog(isbn="0-596-00108-8"),
     "advanced isbn=0596001088": catalog(isbn="0596001088"),
+    "keywords=978-0-596-00108-7 (ISBN-13 of the same book)": catalog(keywords="978-0-596-00108-7"),
 }
 isbn_res = {}
 for k, v in isbn_checks.items():
