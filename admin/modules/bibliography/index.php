@@ -641,12 +641,21 @@ if (!$in_pop_up) {
                 <h2><?php echo __('Bibliographic'); ?></h2>
             </div>
             <div class="sub_section">
+                <?php if (($sysconf['admin_template']['theme'] ?? '') === 'modern'): ?>
+                    <?php /* modern: one primary action; the list and advanced cataloging are in the sidebar */ ?>
+                    <?php if ($can_write && ($_SESSION['uid'] == 1 || utility::haveAccess('bibliography.book-add'))): ?>
+                    <div class="ux-page-primary">
+                        <a href="<?php echo MWB; ?>bibliography/book_add.php" class="btn btn-primary ux-primary-action"><?php echo __('Add book'); ?></a>
+                    </div>
+                    <?php endif; ?>
+                <?php else: ?>
                 <div class="btn-group">
                     <a href="<?php echo MWB; ?>bibliography/index.php"
                        class="btn btn-default"><?php echo __('Bibliographic List'); ?></a>
                     <a href="<?php echo MWB; ?>bibliography/index.php?action=detail"
                        class="btn btn-default"><?php echo __('Add New Bibliography'); ?></a>
                 </div>
+                <?php endif; ?>
                 <form name="search" action="<?php echo MWB; ?>bibliography/index.php" id="search" method="get"
                       class="form-inline"><?php echo __('Search'); ?>
                     <input type="text" name="keywords" id="keywords" class="form-control col-md-3"/>

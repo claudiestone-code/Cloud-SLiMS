@@ -5,7 +5,6 @@
  * the ID belongs to a staff account or to a member and logs in accordingly.
  */
 use SLiMS\Captcha\Factory as Captcha;
-
 $ux_error = trim(strip_tags((string)($login_error ?? '')));
 $ux_generic = [
     trim(__('Wrong Username or Password. ACCESS DENIED')),
@@ -16,31 +15,28 @@ $ux_generic = [
 // other messages (too many attempts, wrong captcha, expired form) are shown as they are
 $ux_is_credential_error = in_array($ux_error, $ux_generic, true) || preg_match('/(wrong|denied|not exists)/i', $ux_error);
 $ux_error_text = $ux_is_credential_error ? __('Invalid member ID, staff username, or password. Please try again.') : $ux_error;
+// "Sign in to reserve" passes the book page as destination; after signing in the member is sent back there
 $ux_destination = is_string($_GET['destination'] ?? null) ? $_GET['destination'] : '';
 $ux_book_title = ux_reservation_signin_book($ux_destination);
 $ux_signin_label = $ux_book_title ? __('Sign in and return to book') : __('Sign in');
-
 // show a captcha when it is switched on for the staff or the member login
 $ux_captcha = Captcha::section('librarian');
 if (!$ux_captcha->isSectionActive()) $ux_captcha = Captcha::section('memberarea');
 ?>
 <main id="ux-main" class="ux-page">
     <div class="ux-container">
-        <h1 class="ux-page-title"><?= $ux_book_title ? __('Sign in to reserve') : __('Library sign-in') ?></h1>
-        <p class="ux-page-lead"><?= $ux_book_title ? __('Sign in with your library account to continue.') : __('One library account for students and staff.') ?></p>
-
         <div class="ux-login-grid">
             <section class="ux-card ux-panel ux-login-card" aria-labelledby="signin-title">
-                <h2 id="signin-title" class="ux-panel-title"><?= __('Sign in to your account') ?></h2>
-                <p class="ux-panel-lead"><?= __('Use the account provided by the librarian.') ?></p>
-
+                <h1 id="signin-title" class="ux-login-title"><?= $ux_book_title ? __('Sign in to reserve') : __('Sign in') ?></h1>
+                <?php if ($ux_book_title): ?>
+                <p class="ux-login-book"><span class="ux-muted"><?= __('Book to reserve') ?>:</span> <strong><?= ux_e($ux_book_title) ?></strong></p>
+                <?php endif; ?>
                 <?php if ($ux_error !== ''): ?>
                 <div class="ux-alert ux-alert-danger" role="alert">
                     <strong><?= __('Unable to log in') ?></strong>
                     <span><?= ux_e($ux_error_text) ?></span>
                 </div>
                 <?php endif; ?>
-
                 <form class="ux-form" action="<?= ux_e(ux_page_url(['p' => 'signin'] + ($ux_destination !== '' ? ['destination' => $ux_destination] : []))) ?>" method="post" autocomplete="on">
                     <div class="ux-field">
                         <label for="loginID"><?= __('Member ID or staff username') ?></label>
@@ -61,15 +57,8 @@ if (!$ux_captcha->isSectionActive()) $ux_captcha = Captcha::section('memberarea'
                 </form>
                 <p class="ux-muted ux-login-help"><?= __('Forgot your password? Contact the librarian.') ?></p>
             </section>
-
             <div class="ux-login-side">
-                <?php if ($ux_book_title): ?>
-                <section class="ux-card ux-panel ux-reserve-context" aria-labelledby="reserve-context-title">
-                    <h2 id="reserve-context-title" class="ux-panel-title"><?= __('Book to reserve') ?></h2>
-                    <p class="ux-reserve-context-book"><?= ux_e($ux_book_title) ?></p>
-                    <p class="ux-muted"><?= __('After signing in, you’ll return to this book to review your request.') ?></p>
-                </section>
-                <?php else: ?>
+                <?php if (!$ux_book_title): ?>
                 <section class="ux-card ux-panel" aria-labelledby="workspace-title">
                     <h2 id="workspace-title" class="ux-panel-title"><?= __('Student and staff access') ?></h2>
                     <h3 class="ux-role-title"><?= __('Students') ?></h3>
@@ -87,7 +76,6 @@ if (!$ux_captcha->isSectionActive()) $ux_captcha = Captcha::section('memberarea'
                 </section>
             </div>
         </div>
-
         <a class="ux-link ux-back-link" href="<?= ux_e($ux_book_title ? $ux_destination : ux_page_url(ux_catalog_query([]))) ?>"><?= ux_icon('arrow-left', 'ux-icon-sm') ?> <?= $ux_book_title ? __('Back to book details') : __('Back to catalog') ?></a>
     </div>
 </main>

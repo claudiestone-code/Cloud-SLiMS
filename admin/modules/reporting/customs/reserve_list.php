@@ -54,6 +54,8 @@ if (isset($_GET['reportView'])) {
     $reportView = true;
 }
 
+// module pages do not pick up a user's own admin theme by themselves (the page template does it later)
+utility::loadUserTemplate($dbs, $_SESSION['uid']);
 if (!$reportView && !isset($_GET['reportFilters']) && ($sysconf['admin_template']['theme'] ?? '') === 'modern') {
     require SB . 'admin/admin_template/modern/reservations.inc.php';
     return;

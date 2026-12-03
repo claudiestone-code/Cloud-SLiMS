@@ -59,12 +59,25 @@ echo "Database is ready."
 # Randomize admin password on first startup only
 INIT_FLAG="/var/www/html/files/.admin_initialized"
 if [ ! -f "$INIT_FLAG" ]; then
-    ADMIN_PASS=$(openssl rand -base64 12 | tr -dc 'A-Za-z0-9' | head -c 16)
+    if ! ADMIN_PASS=$(openssl rand -hex 16) || [ -z "$ADMIN_PASS" ]; then
+        echo "Could not generate the initial administrator password." >&2
+        exit 1
+    fi
+    install -d -m 0700 /run/slims || exit 1
+    ADMIN_PASSWORD_TMP=$(mktemp /run/slims/admin-password.XXXXXX) || exit 1
+    if ! printf '%s\n' "$ADMIN_PASS" > "$ADMIN_PASSWORD_TMP"; then
+        rm -f "$ADMIN_PASSWORD_TMP"
+        exit 1
+    fi
     export ADMIN_PASS
-    ADMIN_HASH=$(php -r "echo password_hash(getenv('ADMIN_PASS'), PASSWORD_BCRYPT);")
+    if ! ADMIN_HASH=$(php -r "echo password_hash(getenv('ADMIN_PASS'), PASSWORD_BCRYPT);") || [ -z "$ADMIN_HASH" ]; then
+        rm -f "$ADMIN_PASSWORD_TMP"
+        exit 1
+    fi
     export ADMIN_HASH
+    unset ADMIN_PASS
 
-    php -r "
+    if ! php -r "
 \$conn = new mysqli(getenv('DB_HOST'), getenv('DB_USER'), getenv('DB_PASS'), getenv('DB_NAME'), (int)getenv('DB_PORT'));
 if (\$conn->connect_error) {
     echo 'DB connection failed: ' . \$conn->connect_error . PHP_EOL;
@@ -78,25 +91,20 @@ if (\$conn->connect_error) {
 if (\$stmt->affected_rows > 0) {
     echo 'Admin password updated successfully.' . PHP_EOL;
 } else {
-    echo 'Warning: admin user not found or password unchanged.' . PHP_EOL;
+    fwrite(STDERR, 'Admin user not found or password unchanged.' . PHP_EOL);
+    exit(1);
 }
 \$stmt->close();
 \$conn->close();
-"
-
-    touch "$INIT_FLAG"
+"; then
+        rm -f "$ADMIN_PASSWORD_TMP"
+        exit 1
+    fi
     unset ADMIN_HASH
 
-    echo ""
-    echo "========================================================"
-    echo "  SLIMS FIRST-TIME SETUP - ADMIN CREDENTIALS"
-    echo "  Username : admin"
-    echo "  Password : ${ADMIN_PASS}"
-    echo "  Please change your password immediately after login!"
-    echo "========================================================"
-    echo ""
-
-    unset ADMIN_PASS
+    mv "$ADMIN_PASSWORD_TMP" /run/slims/initial-admin-password || exit 1
+    touch "$INIT_FLAG" || exit 1
+    echo "Initial admin password is in /run/slims/initial-admin-password (root only). Change it after signing in."
 else
     echo "Admin password already initialized, skipping."
 fi

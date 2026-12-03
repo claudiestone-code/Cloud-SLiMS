@@ -41,6 +41,7 @@ require SIMBIO.'simbio_GUI/form_maker/simbio_form_table_AJAX.inc.php';
 require SIMBIO.'simbio_GUI/template_parser/simbio_template_parser.inc.php';
 require SIMBIO.'simbio_GUI/table/simbio_table.inc.php';
 require SIMBIO.'simbio_DB/simbio_dbop.inc.php';
+require __DIR__.'/modern_txn.inc.php';
 
 // page title
 $page_title = 'Member Reserve List';
@@ -93,7 +94,13 @@ if (isset($_SESSION['memberID'])) {
     $reserve_list->table_header_attr = 'class="dataListHeader" style="font-weight: bold;"';
     $reserve_list->highlight_row = true;
     // table header
-    $headers = array(__('Remove'), __('Title'), __('Item Code'), __('Reserve Date'));
+    $headers = array(__('Remove'), __('Title'), __('Item Code'), __('Reserve Date'), __('Status'));
+    // what can be done with each reservation (expired, copy on loan, no copy assigned, or ready to loan)
+    $assessments = array();
+    foreach (\SLiMS\Reservation\Queue::forMember($memberID) as $reservation) {
+        $assessments[(int)$reservation['reserve_id']] = $reservation['assessment'];
+    }
+    $queued_items = isset($_SESSION['temp_loan']) && is_array($_SESSION['temp_loan']) ? $_SESSION['temp_loan'] : array();
     $reserve_list->setHeader($headers);
     // row number init
     $row = 1;
@@ -113,12 +120,22 @@ if (isset($_SESSION['memberID'])) {
         if ( (strtotime(date('Y-m-d'))-strtotime($reserve_list_d['reserve_date']))/(3600*24) > $sysconf['reserve_expire_periode'] ) {
             $reserve_list_d['title'] .= ' - <strong style="color: red;">'.__('ALREADY EXPIRED').'</strong>';
         }
+        // status of the reservation. Loaning a ready copy is done on the Loans (F2) tab; this tab manages reservations.
+        $assessment = $assessments[(int)$reserve_list_d['reserve_id']] ?? null;
+        if ($reserve_list_d['item_code'] !== '' && isset($queued_items[$reserve_list_d['item_code']])) {
+            $loan_cell = '<span class="badge badge-success">'.__('Added to this transaction').'</span>';
+        } elseif ($assessment && $assessment['ok']) {
+            $loan_cell = '<span class="ux-status-note">'.__('Ready to loan. Add it from the Loans (F2) tab.').'</span>';
+        } else {
+            $loan_cell = '<span class="ux-status-note">'.htmlspecialchars($assessment['reason'] ?? __('This reservation cannot be loaned.'), ENT_QUOTES, 'UTF-8').'</span>';
+        }
         // row colums array
         $fields = array(
             $remove_link,
             $reserve_list_d['title'],
             $reserve_list_d['item_code'],
-            $reserve_list_d['reserve_date']
+            $reserve_list_d['reserve_date'],
+            $loan_cell
             );
 
         // append data to table row
@@ -126,7 +143,8 @@ if (isset($_SESSION['memberID'])) {
         // set the HTML attributes
         $reserve_list->setCellAttr($row, null, "valign='top' class='$row_class'");
         $reserve_list->setCellAttr($row, 0, "valign='top' align='center' class='$row_class' style='width: 5%;'");
-        $reserve_list->setCellAttr($row, 1, "valign='top' class='$row_class' style='width: 70%;'");
+        $reserve_list->setCellAttr($row, 1, "valign='top' class='$row_class' style='width: 50%;'");
+        $reserve_list->setCellAttr($row, 4, "valign='top' class='$row_class' style='width: 20%;'");
 
         $row++;
     }
@@ -138,5 +156,7 @@ if (isset($_SESSION['memberID'])) {
 
 // get the buffered content
 $content = ob_get_clean();
+// modern theme: same look as the Loans tab
+$css = ux_circ_frame_css();
 // include the page template
 require SB.'/admin/'.$sysconf['admin_template']['dir'].'/notemplate_page_tpl.php';

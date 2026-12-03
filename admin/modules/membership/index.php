@@ -104,15 +104,20 @@ if (isset($_POST['saveData']) && $can_read && $can_write) {
     $memberID = trim($_POST['memberID']);
     $memberName = trim($_POST['memberName']);
     $birthDate = trim($_POST['birthDate']);
-    $mpasswd1 = trim($_POST['memberPasswd']);
-    $mpasswd2 = trim($_POST['memberPasswd2']);
+    $mpasswd1 = is_string($_POST['memberPasswd'] ?? null) ? trim($_POST['memberPasswd']) : '';
+    $mpasswd2 = is_string($_POST['memberPasswd2'] ?? null) ? trim($_POST['memberPasswd2']) : '';
+    // a new member must get a password; when editing, blank fields keep the current password
+    $is_new_member = !isset($_POST['updateRecordID']);
     if (empty($memberID) OR empty($memberName) OR empty($birthDate)) {
         toastr(__('Member ID, Name and Birthday cannot be empty'))->error(); //mfc
         exit();
-    } else if (($mpasswd1 OR $mpasswd2) && ($mpasswd1 !== $mpasswd2)) {
+    } else if ($is_new_member && ($mpasswd1 === '' OR $mpasswd2 === '')) {
+        toastr(__('New Password and Confirm New Password are required for a new member.'))->error();
+        exit();
+    } else if (($mpasswd1 !== '' OR $mpasswd2 !== '') && ($mpasswd1 !== $mpasswd2)) {
         toastr(__('Password confirmation does not match. See if your Caps Lock key is on!'))->error();
         exit();
-    } else if ($sysconf['password_policy_strong'] && ($mpasswd1 AND $mpasswd2) && ($mpasswd1 === $mpasswd2) && !simbio_security::validatePassword($mpasswd2, $sysconf['password_policy_min_length'])) {
+    } else if ($sysconf['password_policy_strong'] && ($mpasswd1 !== '' AND $mpasswd2 !== '') && ($mpasswd1 === $mpasswd2) && !simbio_security::validatePassword($mpasswd2, $sysconf['password_policy_min_length'])) {
         toastr(__( sprintf('Password should at least %d characters long, contains one capital letter, one number, and one non-alphanumeric character !', $sysconf['password_policy_min_length']) ))->error();
         exit();
     } else {
@@ -271,7 +276,7 @@ if (isset($_POST['saveData']) && $can_read && $can_write) {
             }
         }
         // password confirmation
-        if (($mpasswd1 AND $mpasswd2) AND ($mpasswd1 === $mpasswd2)) {
+        if (($mpasswd1 !== '' AND $mpasswd2 !== '') AND ($mpasswd1 === $mpasswd2)) {
             // $data['mpasswd'] = 'literal{MD5(\''.$mpasswd2.'\')}';
             $data['mpasswd'] = password_hash($mpasswd2, PASSWORD_BCRYPT);
         }
@@ -333,7 +338,7 @@ if (isset($_POST['saveData']) && $can_read && $can_write) {
             exit();
         } else {
             /* INSERT RECORD MODE */
-            if (!$mpasswd1 AND !$mpasswd2) { $data['mpasswd'] = 'literal{NULL}'; }
+            // (a new member always has a password here: blank ones are rejected above)
             // insert the data
             $insert = $sql_op->insert('member', $data);
             if ($insert) {
@@ -459,11 +464,25 @@ if(isset($_GET['expire'])) {
         <h2><?php echo $page_title; ?></h2>
     </div>
     <div class="sub_section">
+    <?php if (($sysconf['admin_template']['theme'] ?? '') === 'modern'): ?>
+    <?php /* modern: one primary action; the member list is in the sidebar */ ?>
+    <?php if ($can_write && ($_SESSION['uid'] == 1 || utility::haveAccess('membership.add-new-member'))): ?>
+    <div class="ux-page-primary">
+        <a href="<?php echo MWB; ?>membership/index.php?action=detail" class="btn btn-primary ux-primary-action"><?php echo __('Add member'); ?></a>
+        <a href="<?php echo MWB; ?>membership/index.php?expire=true" class="btn btn-outline-danger ux-secondary-link"><?php echo __('View Expired Member'); ?></a>
+    </div>
+    <?php else: ?>
+    <div class="ux-page-primary">
+        <a href="<?php echo MWB; ?>membership/index.php?expire=true" class="btn btn-outline-danger ux-secondary-link"><?php echo __('View Expired Member'); ?></a>
+    </div>
+    <?php endif; ?>
+    <?php else: ?>
     <div class="btn-group">
     <a href="<?php echo MWB; ?>membership/index.php" class="btn btn-default"><?php echo __('Member List'); ?></a>
     <a href="<?php echo MWB; ?>membership/index.php?action=detail" class="btn btn-default"><?php echo __('Add New Member'); ?></a>
     <a href="<?php echo MWB; ?>membership/index.php?expire=true" class="btn btn-danger"><?php echo __('View Expired Member'); ?></a>
     </div>
+    <?php endif; ?>
     <form name="search" action="<?php echo MWB; ?>membership/index.php" id="search" method="get" class="form-inline"><?php echo __('Search'); ?>
         <input type="text" name="keywords" class="form-control col-md-3" /><?php if (isset($_GET['expire'])) { echo '<input type="hidden" name="expire" value="true" />'; } ?>
         <input type="submit" id="doSearch" value="<?php echo __('Search'); ?>" class="s-btn btn btn-default" />
@@ -548,6 +567,15 @@ if (isset($_POST['detail']) OR (isset($_GET['action']) AND $_GET['action'] == 'd
     $str_input .= '</div>';
     $str_input .= '</div>';
     $form->addAnything(__('Member ID').'*', $str_input);
+    // hidden username and password fields so that the password manager of the browser will not fill in the username in the memberEmail and the password in the memberPasswd field
+    $form->addTextField('text', 'dummyUserField', null, null, '');
+    $form->addTextField('password', 'dummyPasswdField', null, null, '');
+    echo '<style type="text/css">#simbioFormRowdummyPasswdField, #simbioFormRowdummyUserField {display: none}</style>';
+    // member password: required for a new member, optional when editing (blank keeps the current password)
+    $passwd_required = $form->edit_mode ? '' : '*';
+    $form->addTextField('password', 'memberPasswd', __('New Password').$passwd_required, null, 'class="form-control" style="width: 40%;" autocomplete="new-password"');
+    // member password confirmation
+    $form->addTextField('password', 'memberPasswd2', __('Confirm New Password').$passwd_required, null, 'class="form-control" style="width: 40%;" autocomplete="new-password"');
     // member name
     $form->addTextField('text', 'memberName', __('Member Name').'*', $rec_d['member_name']??'', 'class="form-control" style="width: 50%;"');
     // member birth date
@@ -667,17 +695,8 @@ if (isset($_POST['detail']) OR (isset($_GET['action']) AND $_GET['action'] == 'd
 
     $form->addAnything(__('Photo'), $str_input);
 
-    // hidden username and password fields so that the password manager of the browser will not fill in the username in the memberEmail and the password in the memberPasswd field
-    $form->addTextField('text', 'dummyUserField', null, null, '');
-    $form->addTextField('password', 'dummyPasswdField', null, null, '');
-    echo '<style type="text/css">#simbioFormRowdummyPasswdField, #simbioFormRowdummyUserField {display: none}</style>';
-
     // member email
     $form->addTextField('text', 'memberEmail', __('E-mail'), $rec_d['member_email']??'', 'class="form-control" style="width: 40%;" class="form-control"');
-    // member password
-    $form->addTextField('password', 'memberPasswd', __('New Password'), null, 'class="form-control" style="width: 40%;" class="form-control" autocomplete="new-password"');
-    // member password confirmation
-    $form->addTextField('password', 'memberPasswd2', __('Confirm New Password'), null, 'class="form-control" style="width: 40%;" class="form-control" autocomplete="new-password"');
 
     // edit mode messagge
     if ($form->edit_mode) {

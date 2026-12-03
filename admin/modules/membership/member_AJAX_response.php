@@ -32,6 +32,47 @@ require SB.'admin/default/session.inc.php';
 $can_read = utility::havePrivilege('membership', 'r');
 if (!$can_read) { die(); }
 
+// "Browse members" picker (Circulation > Start Transaction): one page of members that match a search.
+// Same permission as the autocomplete below (membership read); it also needs a live, unexpired staff session.
+if (isset($_POST['browse'])) {
+    require SB.'admin/default/session_check.inc.php';
+    $per_page = 10;
+    $keywords = isset($_POST['keywords']) && is_string($_POST['keywords']) ? trim($_POST['keywords']) : '';
+    $page = isset($_POST['page']) && is_scalar($_POST['page']) ? max(1, (int)$_POST['page']) : 1;
+    $db = \SLiMS\DB::getInstance();
+    $where = '';
+    $params = array();
+    if ($keywords !== '') {
+        // search by name or member ID, like the autocomplete (a literal % or _ typed by staff is not a wildcard)
+        $like = '%'.addcslashes($keywords, '\\%_').'%';
+        $where = ' WHERE member_id LIKE ? OR member_name LIKE ?';
+        $params = array($like, $like);
+    }
+    $count = $db->prepare('SELECT COUNT(*) FROM member'.$where);
+    $count->execute($params);
+    $total = (int)$count->fetchColumn();
+    $pages = max(1, (int)ceil($total / $per_page));
+    $page = min($page, $pages);
+    // expired / pending are the same conditions the member class uses when a transaction is started
+    $list = $db->prepare('SELECT member_id, member_name, (expire_date < CURDATE()) AS is_expired, is_pending
+        FROM member'.$where.' ORDER BY member_name ASC, member_id ASC LIMIT '.$per_page.' OFFSET '.(($page - 1) * $per_page));
+    $list->execute($params);
+    $items = array();
+    foreach ($list->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        $items[] = array(
+            'id' => (string)$row['member_id'],
+            'name' => (string)$row['member_name'],
+            'expired' => (bool)$row['is_expired'],
+            'pending' => (bool)$row['is_pending'],
+        );
+    }
+    while (ob_get_level()) ob_end_clean();
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store');
+    echo json_encode(array('items' => $items, 'page' => $page, 'pages' => $pages, 'total' => $total, 'perPage' => $per_page));
+    exit();
+}
+
 header('Content-type: text/json');
 $json_array = array();
 

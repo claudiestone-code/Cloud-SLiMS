@@ -229,6 +229,7 @@ class utility
         $aliases = [
             'bibliography.book-add' => 'bibliography.bibliography-add',
             'bibliography.copy-add' => 'bibliography.item-list',
+            'reporting.reservation-report' => 'circulation.reserve-list',
         ];
         $id = $aliases[$id] ?? $id;
         $module = explode('.', $id)[0];

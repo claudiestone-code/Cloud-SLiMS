@@ -26,7 +26,16 @@ require_once __DIR__ . '/functions.php';
 $_SESSION['LIST_VIEW'] = 'list';
 
 include __DIR__ . '/parts/head.php';
-include __DIR__ . '/parts/header.php';
+// guests get the white header; a signed-in student gets the sidebar (a drawer on phones) and no header.
+// footer.php closes the wrapper opened here, so the footer lines up with the page content.
+$ux_signed_in = utility::isMemberLogin();
+if ($ux_signed_in) {
+    echo '<div class="ux-member-shell">';
+    include __DIR__ . '/parts/student-nav.php';
+    echo '<div class="ux-member-main">';
+} else {
+    include __DIR__ . '/parts/header.php';
+}
 
 if (isset($_GET['search'])) {
     include __DIR__ . '/parts/search-results.php';

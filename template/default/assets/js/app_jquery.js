@@ -28,8 +28,23 @@ $(document).ready(() => {
         "hideMethod": "fadeOut"
     }
 
+    // show the number of titles in the reservation basket (every badge on the page)
+    function showBasketCount(count) {
+        count = parseInt(count, 10)
+        if (isNaN(count) || count < 0) return
+        $('#count-basket, .js-basket-count').each(function () {
+            var $badge = $(this)
+            if ($badge.text().trim() === String(count)) return
+            $badge.text(count).removeClass('is-bumped')
+            void this.offsetWidth
+            $badge.addClass('is-bumped')
+        })
+    }
     $('.add-to-chart-button').click(function (e) {
-        let biblioId = $(this).attr('data-biblio')
+        let $button = $(this)
+        let biblioId = $button.attr('data-biblio')
+        if ($button.prop('disabled')) return
+        $button.prop('disabled', true)
         $.ajax({
             method: 'POST',
             url: 'index.php?p=member',
@@ -38,22 +53,27 @@ $(document).ready(() => {
             .done(function (data) {
                 if (data.status) {
                     toastr.success(data.message)
+                    // only a successful add changes the badge; a failed add leaves it as it was
+                    showBasketCount(data.count)
                 } else {
                     toastr.error(data.message)
                 }
-                $('#count-basket').text(data.count)
             })
             .fail(function (msg) {
                 console.error('ERROR!', msg)
-                toastr.error(msg.responseJSON.message, '', {
+                let message = msg.responseJSON && msg.responseJSON.message ? msg.responseJSON.message : 'Unexpected error. Please try again.'
+                let signedOut = msg.status === 401
+                toastr.error(message, '', {
                     timeOut: 2000,
                     onHidden: function () {
-                        window.location.replace('index.php?p=member')
+                        if (signedOut) window.location.replace('index.php?p=member')
                     }
                 })
             })
+            .always(function () {
+                $button.prop('disabled', false)
+            })
     })
-
     $('.bookMarkBook').click(function(e){
         e.preventDefault()
         if ($(this).hasClass('bg-success')) return;

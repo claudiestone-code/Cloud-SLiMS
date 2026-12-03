@@ -42,4 +42,5 @@ $menu['reporting.visitor-list'] = array(__('Visitor List'), MWB.'reporting/custo
 $menu['reporting.fines-report'] = array(__('Fines Report'), MWB.'reporting/customs/fines_report.php', __('Fines Report'));
 $menu['reporting.member-fines-list'] = array(__('Member Fines List'), MWB.'reporting/customs/member_fines_list.php', __('Member Fines List'));
 $menu['reporting.procurement-report'] = array(__('Procurement Report'), MWB.'reporting/customs/procurement_report.php', __('Procurement Report'));
+$menu['reporting.reservation-report'] = array(__('Reservation Report'), MWB.'reporting/customs/reserve_list.php?reportFilters=1', __('Filterable report of reservation requests'));
 $menu['reporting.download-counter'] = array(__('Download Counter'), MWB.'reporting/customs/dl_counter.php', __('Downloaded Attachment Report'));

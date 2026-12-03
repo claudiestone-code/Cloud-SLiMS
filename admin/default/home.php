@@ -29,6 +29,10 @@ if (!defined('INDEX_AUTH')) {
 
 if (basename($_SERVER['PHP_SELF']) == basename(__FILE__)) {
     include_once '../../sysconfig.inc.php';
+    require LIB . 'ip_based_access.inc.php';
+    do_checkIP('smc');
+    require SB . 'admin/default/session.inc.php';
+    require SB . 'admin/default/session_check.inc.php';
 }
 ?>
 <div class="menuBox adminHome">
@@ -150,7 +154,7 @@ if (basename($_SERVER['PHP_SELF']) == basename(__FILE__)) {
                 $_SESSION['token'] = utility::createRandomString(32);
             
             if ($alreadyBackup === false && $is_repaired === false && $backupIsNoAuto === true) {
-                echo '<div class="alert alert-info border-0 mt-3">';
+                echo '<div class="alert alert-info border-0 mt-3 ux-backup-reminder">';
                 echo '<span>' . __('It looks like today you haven\'t backup your database.') . 
                 '.&nbsp;&nbsp;<a href="'.MWB.'system/backup_proc.php" id="backupproc" class="notAJAX btn btn-primary">' . __('Backup Now') . '</a>' .
                 '</span>';
@@ -178,6 +182,19 @@ if (basename($_SERVER['PHP_SELF']) == basename(__FILE__)) {
             }
         } else {
         $start_date = date('Y-m-d');
+        // recently added books: same permission as the Bibliography list and the staff book details page
+        $can_open_books = utility::havePrivilege('bibliography', 'r')
+            && ((int)($_SESSION['uid'] ?? 0) === 1 || utility::haveAccess('bibliography.bibliography-list'));
+        $recent_books = [];
+        if ($can_open_books) {
+            $recent_q = DB::getInstance()->query('SELECT b.biblio_id, b.title,
+                    (SELECT a.author_name FROM biblio_author AS ba
+                        INNER JOIN mst_author AS a ON a.author_id = ba.author_id
+                        WHERE ba.biblio_id = b.biblio_id ORDER BY ba.level ASC, a.author_name ASC LIMIT 1) AS author_name,
+                    (SELECT COUNT(*) FROM item AS i WHERE i.biblio_id = b.biblio_id) AS copies
+                FROM biblio AS b ORDER BY b.input_date DESC, b.biblio_id DESC LIMIT 5');
+            $recent_books = $recent_q ? $recent_q->fetchAll(\PDO::FETCH_ASSOC) : [];
+        }
         ?>
         <div class="row">
             <div class="col-xs-6 col-md-3 col-lg-3">
@@ -218,6 +235,44 @@ if (basename($_SERVER['PHP_SELF']) == basename(__FILE__)) {
             </div>
         </div>
 
+        <?php if ($can_open_books): ?>
+        <div class="row mt-3">
+            <div class="col-12 s-dashboard" id="recent-books">
+                <div class="card border-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
+                            <h5 class="card-title mb-0"><?php echo __('Recently added books') ?></h5>
+                            <a class="font-weight-bold" href="<?= MWB ?>bibliography/index.php"><?php echo __('View all books') ?> &rarr;</a>
+                        </div>
+                        <?php if ($recent_books): ?>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                    <tr>
+                                        <th><?php echo __('Title') ?></th>
+                                        <th><?php echo __('Author') ?></th>
+                                        <th class="text-right text-nowrap"><?php echo __('Copies') ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                <?php foreach ($recent_books as $recent_book): ?>
+                                    <tr>
+                                        <td><a href="<?= MWB ?>bibliography/book_detail.php?id=<?= (int)$recent_book['biblio_id'] ?>"><?= htmlspecialchars((string)$recent_book['title'], ENT_QUOTES, 'UTF-8') ?></a></td>
+                                        <td><?= ($recent_book['author_name'] ?? '') !== '' ? htmlspecialchars((string)$recent_book['author_name'], ENT_QUOTES, 'UTF-8') : '<span class="text-muted">&ndash;</span>' ?></td>
+                                        <td class="text-right"><?= (int)$recent_book['copies'] ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <?php else: ?>
+                        <p class="text-muted mb-0"><?php echo __('No books have been added to the catalog yet.') ?></p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
         <div class="row mt-3">
             <div class="col col-md-8 s-dashboard">
                 <div class="card border-0">

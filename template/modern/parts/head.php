@@ -40,6 +40,7 @@ elseif (str_ends_with($ux_page_label, ' | Senayan')) $ux_page_label = substr($ux
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="<?= ux_asset('modern.css') ?>">
+    <link rel="stylesheet" href="<?= SWB . 'css/' . v('logout_confirm.css') ?>">
 
     <script src="<?= ux_shared('js/jquery.min.js') ?>"></script>
     <script src="<?= ux_shared('js/bootstrap.bundle.min.js') ?>"></script>

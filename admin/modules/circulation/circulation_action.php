@@ -44,6 +44,7 @@ require SIMBIO.'simbio_DB/simbio_dbop.inc.php';
 require SIMBIO.'simbio_UTILS/simbio_date.inc.php';
 require MDLBS.'membership/member_base_lib.inc.php';
 require MDLBS.'circulation/circulation_base_lib.inc.php';
+require MDLBS.'circulation/modern_txn.inc.php';
 
 function visitOnLoan($member_id)
 {
@@ -159,6 +160,30 @@ if (isset($_POST['process']) AND isset($_POST['loanID'])) {
     exit();
 }
 
+// "Add to loan" on a reservation (Reserve tab): look the reservation up again on the server,
+// then queue its copy with the same logic as the barcode field below (loan limits, due dates, reserved-by-others)
+$back_page = 'loan.php';
+$from_reserve = false;
+if (isset($_POST['reserveLoanID'])) {
+    $from_reserve = true;
+    $reserve_check = array('ok' => false, 'reason' => __('You don\'t have enough privileges to view this section'));
+    if (utility::havePrivilege('circulation', 'r') && utility::havePrivilege('circulation', 'w')) {
+        $reserve_check = \SLiMS\Reservation\Queue::fulfilment((int)$_POST['reserveLoanID'], trim((string)($_SESSION['memberID'] ?? '')));
+    }
+    if (!$reserve_check['ok']) {
+        toastr($reserve_check['reason'])->error();
+        echo '<script type="text/javascript">location.href = \'loan.php\';</script>';
+        exit();
+    }
+    if (isset($_SESSION['temp_loan'][$reserve_check['item_code']])) {
+        // second click on the same reservation: the copy is already queued, never queue it twice
+        toastr(str_replace('{itemCode}', $reserve_check['item_code'], __('Copy {itemCode} is already in this transaction')))->info();
+        echo '<script type="text/javascript">parent.jQuery(\'#circLoan\').click(); location.href = \'loan.php\';</script>';
+        exit();
+    }
+    $_POST['tempLoanID'] = $reserve_check['item_code'];
+}
+
 // add temporary item to session
 if (isset($_POST['tempLoanID'])) {
     $_POST['tempLoanID'] = $dbs->escape_string($_POST['tempLoanID']);
@@ -179,12 +204,12 @@ if (isset($_POST['tempLoanID'])) {
             echo 'var confOverride = confirm(\''.__('Loan Limit Reached!').'\' + "\n" + \''.__('Do You Want To Overide This?').'\');';
             echo 'if (confOverride) { ';
             echo 'document.overrideForm.submit();';
-            echo '} else { self.location.href = \'loan.php\';}';
+            echo '} else { self.location.href = \'' . $back_page . '\';}';
             echo '</script>';
         } else {
             toastr(__('Loan Limit Reached!'))->info();
             echo '<script type="text/javascript">';
-            echo 'location.href = \'loan.php\';';
+            echo 'location.href = \'' . $back_page . '\';';
             echo '</script>';
         }
         echo '</body>';
@@ -200,7 +225,7 @@ if (isset($_POST['tempLoanID'])) {
         echo 'var confOverride = confirm(\''.__('WARNING! This Item is reserved by another member').'\' + "\n" + \''.__('Do You Want To Overide This?').'\');';
         echo 'if (confOverride) { ';
         echo 'document.overrideForm.submit();';
-        echo '} else { self.location.href = \'loan.php\';}';
+        echo '} else { self.location.href = \'' . $back_page . '\';}';
         echo '</script>';
         echo '</body>';
         echo '</html>';
@@ -208,31 +233,36 @@ if (isset($_POST['tempLoanID'])) {
     } else if ($add == ITEM_NOT_FOUND) {
         toastr(__('This Item is not registered in database'))->error();
         echo '<script type="text/javascript">';
-        echo 'location.href = \'loan.php\';';
+        echo 'location.href = \'' . $back_page . '\';';
         echo '</script>';
     } else if ($add == ITEM_UNAVAILABLE) {
         toastr(__('This Item is currently not available'))->error();
         echo '<script type="text/javascript">';
-        echo 'location.href = \'loan.php\';';
+        echo 'location.href = \'' . $back_page . '\';';
         echo '</script>';
     } else if ($add == LOAN_NOT_PERMITTED) {
         toastr(__('Loan NOT PERMITTED! Membership already EXPIRED!'))->error();
         echo '<script type="text/javascript">';
-        echo 'location.href = \'loan.php\';';
+        echo 'location.href = \'' . $back_page . '\';';
         echo '</script>';
     } else if ($add == LOAN_NOT_PERMITTED_PENDING) {
         toastr(__('Loan NOT PERMITTED! Membership under PENDING State!'))->error();
         echo '<script type="text/javascript">';
-        echo 'location.href = \'loan.php\';';
+        echo 'location.href = \'' . $back_page . '\';';
         echo '</script>';
     } else if ($add == ITEM_LOAN_FORBID) {
         toastr(__('Loan Forbidden for this Item!'))->error();
         echo '<script type="text/javascript">';
-        echo 'location.href = \'loan.php\';';
+        echo 'location.href = \'' . $back_page . '\';';
         echo '</script>';
     } else {
         writeLog('member', $dbs->escape_string($_SESSION['memberID']), 'circulation', $dbs->escape_string($_SESSION['realname']).' insert new loan ('.$_POST['tempLoanID'].') for member ('.$dbs->escape_string($_SESSION['memberID']).')', 'Loan', 'Add');
+        if ($from_reserve) {
+            toastr(str_replace('{itemCode}', $_POST['tempLoanID'], __('Reserved copy {itemCode} added to this transaction')))->success();
+        }
         echo '<script type="text/javascript">';
+        // switch to the Loans (F2) tab so the queued copy is visible
+        echo 'parent.jQuery(\'#circLoan\').click();';
         echo 'location.href = \'loan.php\';';
         echo '</script>';
     }
@@ -251,6 +281,7 @@ if (isset($_POST['overrideID']) AND !empty($_POST['overrideID'])) {
     // add item to loan session
     $add = $circulation->addLoanSession($_POST['overrideID']);
     echo '<script type="text/javascript">';
+    echo 'parent.jQuery(\'#circLoan\').click();';
     echo 'location.href = \'loan.php\';';
     echo '</script>';
     exit();
@@ -522,72 +553,113 @@ if (isset($_POST['memberID']) OR isset($_SESSION['memberID'])) {
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                         </svg>';
 
-        $html = '';
-        $html .= '<div class="per_title">';
-        $html .= '<h2>'.__('Circulation').'</h2>';
-        $html .= '</div>';
-        $html .= '<div class="alert alert-warning mb-0">'.__('<strong>Remember</strong> to click <strong>Finish Transaction</strong> once all loans/returns are complete. Unsaved data will not be saved if the session ends.').'</div>';
+        $ux_modern = ux_circ_modern();
+        if ($ux_modern) {
+            // modern: name and ID always visible, Finish Transaction is the one primary action,
+            // everything else about the member sits under "Member Detail"
+            $e = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+            $flags = '';
+            if ($_SESSION['is_expire']) $flags .= '<span class="ux-txn-flag">'.__('Membership Already Expired').'</span>';
+            if ($_SESSION['is_pending']) $flags .= '<span class="ux-txn-flag">'.__('Membership currently in pending state, loan transaction is locked.').'</span>';
+            $has_notes = !empty($member->member_notes);
+            $finish_confirm = 'confSubmit(\'finishForm\', \''.__('Are you sure want to finish current transaction?').'\', '.config('enable_chbox_confirm', '1').')';
+            $html = '<div class="per_title"><h2>'.__('Circulation').'</h2></div>';
+            $html .= '<div class="ux-txn">';
+            $html .= '<div class="ux-txn-bar">';
+            $html .= '<div class="ux-txn-who"><h3 class="ux-txn-name">'.$e($member->member_name).'</h3>'
+                   . '<p class="ux-txn-id"><span>'.__('Member ID').'</span> <strong>'.$e($member->member_id).'</strong>'.$flags.'</p></div>';
+            $html .= '<div class="ux-txn-actions">';
+            $html .= '<button type="button" class="btn ux-txn-detail-btn" id="memberDetailToggle" aria-expanded="false" aria-controls="ux-member-detail">'
+                   . __('Member Detail').($has_notes ? ' <span class="ux-txn-notes-tag">'.__('Notes').'</span>' : '').'</button>';
+            $html .= '<form id="finishForm" method="post" target="' . (isDev() ? 'submitExec' : 'blindSubmit') . '" action="'.MWB.'circulation/circulation_action.php">'
+                   . '<input type="hidden" name="finish" value="true" />'
+                   . '<button type="button" class="btn btn-primary ux-txn-finish" id="circFinish" accesskey="T" onclick="'.$e($finish_confirm).'">'.$svg_cloud_up.' '.__('Finish Transaction').' (Esc)</button>'
+                   . '</form>';
+            $html .= '</div></div>';
+            $html .= '<p class="ux-txn-hint">'.__('Loans and returns are saved only when you click <strong>Finish Transaction</strong>.').'</p>';
+            $html .= '<div id="ux-member-detail" class="ux-txn-detail" hidden>';
+            if (!empty($member->member_image) && file_exists(IMGBS.'persons/'.$member->member_image)) {
+                $html .= '<img class="ux-txn-photo" alt="" src="'.SWB.'lib/minigalnano/createthumb.php?filename=images/persons/'.urlencode($member->member_image).'&amp;width=100" />';
+            }
+            $html .= '<dl>';
+            $html .= '<div><dt>'.__('Member Email').'</dt><dd>'.($member->member_email !== null && $member->member_email !== '' ? $e($member->member_email) : '&ndash;').'</dd></div>';
+            $html .= '<div><dt>'.__('Member Type').'</dt><dd>'.$e($member->member_type_name).'</dd></div>';
+            $html .= '<div><dt>'.__('Register Date').'</dt><dd>'.$e($member->register_date).'</dd></div>';
+            $html .= '<div><dt>'.__('Expiry Date').'</dt><dd>'.$e($member->expire_date).' '.($_SESSION['is_expire'] ? '<span class="ux-txn-flag">'.__('Membership Already Expired').'</span>' : '').'</dd></div>';
+            if ($has_notes) {
+                $html .= '<div class="ux-txn-notes"><dt>'.__('Notes').'</dt><dd>'.$e($member->member_notes).'</dd></div>';
+            }
+            $html .= '</dl>';
+            $html .= '<a class="ux-txn-record" href="'.MWB.'/membership/index.php?itemID='.$e($member->member_id).'&amp;detail=true" postdata="itemID='.$e($member->member_id).'&amp;detail=true">'.__('Open member record').'</a>';
+            $html .= '</div></div>';
+        } else {
+            $html = '';
+            $html .= '<div class="per_title">';
+            $html .= '<h2>'.__('Circulation').'</h2>';
+            $html .= '</div>';
+            $html .= '<div class="alert alert-warning mb-0">'.__('<strong>Remember</strong> to click <strong>Finish Transaction</strong> once all loans/returns are complete. Unsaved data will not be saved if the session ends.').'</div>';
 
-        $html .= '<table width="100%" class="s-member__account" cellpadding="5" cellspacing="0">'."\n";
+            $html .= '<table width="100%" class="s-member__account" cellpadding="5" cellspacing="0">'."\n";
 
-        // finish form row
-        $html .= '<tr>'."\n";
-        $html .= '<td colspan="5">';
-        $html .= '<form id="finishForm" method="post" target="' . (isDev() ? 'submitExec' : 'blindSubmit') . '" action="'.MWB.'circulation/circulation_action.php">'
-               . '<input type="hidden" name="finish" value="true" />'
-               . '<button type="button" class="btn btn-danger" style="display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .75rem;" id="circFinish" accesskey="T" onclick="confSubmit(\'finishForm\', \''.__('Are you sure want to finish current transaction?').'\', '.config('enable_chbox_confirm', '1').')">'. $svg_cloud_up . __('Finish Transaction').' (Esc)</button>'
-               . '<a class="btn btn-secondary ml-2" style="display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .75rem;" href="'.MWB.'/membership/index.php?itemID='.$member->member_id.'&amp;detail=true" postdata="itemID='.$member->member_id.'&amp;detail=true" title="Edit">'. $svg_person . __('Member Detail').'</a>'
-               . '</form>';
-        $html .= '</td>';
-        $html .= '</tr>'."\n";
-
-        // basic member row (name / id)
-        $html .= '<tr>'."\n";
-        $html .= '<td class="alterCell" width="15%"><strong>'.__('Member Name').'</strong></td>'
-               . '<td class="alterCell2" width="30%">'.$member->member_name.'</td>';
-        $html .= '<td class="alterCell" width="15%"><strong>'.__('Member ID').'</strong></td>'
-               . '<td class="alterCell2" width="30%">'.$member->member_id.'</td>';
-
-        // keep image markup here to preserve original placement (outside table cells)
-        if ($memberImageHtml) {
-            $html .= $memberImageHtml;
-        }
-
-        $html .= '</tr>'."\n";
-
-        // email / type row
-        $html .= '<tr>'."\n";
-        $html .= '<td class="alterCell" width="15%"><strong>'.__('Member Email').'</strong></td>'
-               . '<td class="alterCell2" width="30%">'.$member->member_email.'</td>';
-        $html .= '<td class="alterCell" width="15%"><strong>'.__('Member Type').'</strong></td>'
-               . '<td class="alterCell2" width="30%">'.$member->member_type_name.'</td>';
-        $html .= '</tr>'."\n";
-
-        // register / expiry row
-        $html .= '<tr>'."\n";
-        $html .= '<td class="alterCell" width="15%"><strong>'.__('Register Date').'</strong></td>'
-               . '<td class="alterCell2" width="30%">'.$member->register_date.'</td>';
-        $html .= '<td class="alterCell" width="15%"><strong>'.__('Expiry Date').'</strong></td>'
-               . '<td class="alterCell2" width="30%">'.$member->expire_date.' '.$expire_msg.'</td>';
-        $html .= '</tr>'."\n";
-
-        // notes / pending row (only if needed)
-        if (!empty($member->member_notes) || $_SESSION['is_pending']) {
+            // finish form row
             $html .= '<tr>'."\n";
-            $html .= '<td class="alterCell" width="15%"><strong>'.__('Notes').'</strong></td>'
-               . '<td class="alterCell2" colspan="4">';
-            if (!empty($member->member_notes)) {
-            $html .= '<div class="member_notes">'.$member->member_notes.'</div>';
-            }
-            if ($_SESSION['is_pending']) {
-            $html .= '<div class="error">('.__('Membership currently in pending state, loan transaction is locked.').')</div>';
-            }
+            $html .= '<td colspan="5">';
+            $html .= '<form id="finishForm" method="post" target="' . (isDev() ? 'submitExec' : 'blindSubmit') . '" action="'.MWB.'circulation/circulation_action.php">'
+                   . '<input type="hidden" name="finish" value="true" />'
+                   . '<button type="button" class="btn btn-danger" style="display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .75rem;" id="circFinish" accesskey="T" onclick="confSubmit(\'finishForm\', \''.__('Are you sure want to finish current transaction?').'\', '.config('enable_chbox_confirm', '1').')">'. $svg_cloud_up . __('Finish Transaction').' (Esc)</button>'
+                   . '<a class="btn btn-secondary ml-2" style="display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .75rem;" href="'.MWB.'/membership/index.php?itemID='.$member->member_id.'&amp;detail=true" postdata="itemID='.$member->member_id.'&amp;detail=true" title="Edit">'. $svg_person . __('Member Detail').'</a>'
+                   . '</form>';
             $html .= '</td>';
             $html .= '</tr>'."\n";
+
+            // basic member row (name / id)
+            $html .= '<tr>'."\n";
+            $html .= '<td class="alterCell" width="15%"><strong>'.__('Member Name').'</strong></td>'
+                   . '<td class="alterCell2" width="30%">'.$member->member_name.'</td>';
+            $html .= '<td class="alterCell" width="15%"><strong>'.__('Member ID').'</strong></td>'
+                   . '<td class="alterCell2" width="30%">'.$member->member_id.'</td>';
+
+            // keep image markup here to preserve original placement (outside table cells)
+            if ($memberImageHtml) {
+                $html .= $memberImageHtml;
+            }
+
+            $html .= '</tr>'."\n";
+
+            // email / type row
+            $html .= '<tr>'."\n";
+            $html .= '<td class="alterCell" width="15%"><strong>'.__('Member Email').'</strong></td>'
+                   . '<td class="alterCell2" width="30%">'.$member->member_email.'</td>';
+            $html .= '<td class="alterCell" width="15%"><strong>'.__('Member Type').'</strong></td>'
+                   . '<td class="alterCell2" width="30%">'.$member->member_type_name.'</td>';
+            $html .= '</tr>'."\n";
+
+            // register / expiry row
+            $html .= '<tr>'."\n";
+            $html .= '<td class="alterCell" width="15%"><strong>'.__('Register Date').'</strong></td>'
+                   . '<td class="alterCell2" width="30%">'.$member->register_date.'</td>';
+            $html .= '<td class="alterCell" width="15%"><strong>'.__('Expiry Date').'</strong></td>'
+                   . '<td class="alterCell2" width="30%">'.$member->expire_date.' '.$expire_msg.'</td>';
+            $html .= '</tr>'."\n";
+
+            // notes / pending row (only if needed)
+            if (!empty($member->member_notes) || $_SESSION['is_pending']) {
+                $html .= '<tr>'."\n";
+                $html .= '<td class="alterCell" width="15%"><strong>'.__('Notes').'</strong></td>'
+                   . '<td class="alterCell2" colspan="4">';
+                if (!empty($member->member_notes)) {
+                $html .= '<div class="member_notes">'.$member->member_notes.'</div>';
+                }
+                if ($_SESSION['is_pending']) {
+                $html .= '<div class="error">('.__('Membership currently in pending state, loan transaction is locked.').')</div>';
+                }
+                $html .= '</td>';
+                $html .= '</tr>'."\n";
+            }
+
+            $html .= '</table>'."\n";
+
         }
-
-        $html .= '</table>'."\n";
-
         // echo the built html, easy to find and edit in one block
         echo $html;
         // tab and iframe
@@ -601,7 +673,12 @@ if (isset($_POST['memberID']) OR isset($_SESSION['memberID'])) {
 
         $count_q = $dbs->query("SELECT COUNT(loan_id) FROM loan WHERE is_return = 0 AND is_lent = 1 AND member_id = '".$dbs->escape_string($_SESSION['memberID'])."'");
         $count_d = $count_q->fetch_row();
-        if ($count_d[0] > 0) {
+        // a member who has a reservation ready to loan starts on the Loans tab, where it is offered
+        $ready_reservations = 0;
+        foreach (\SLiMS\Reservation\Queue::forMember(trim($_SESSION['memberID'])) as $reservation) {
+            if ($reservation['assessment']['ok']) $ready_reservations++;
+        }
+        if ($count_d[0] > 0 && !$ready_reservations) {
           $active_loan = '';
           $active_loan_list = 'active';
           $iframe_src = 'modules/circulation/loan_list.php';
@@ -662,6 +739,14 @@ if (isset($_POST['memberID']) OR isset($_SESSION['memberID'])) {
     resizeIframe();
     // and again if the window is resized
     $(window).on('resize', resizeIframe);
+
+    // modern header: secondary member details open under "Member Detail"
+    $('#memberDetailToggle').on('click', function(){
+        var panel = $('#ux-member-detail');
+        var open = panel.prop('hidden');
+        panel.prop('hidden', !open);
+        $(this).attr('aria-expanded', open ? 'true' : 'false');
+    });
 
     $('#transaction .nav-link').click(function(){
         $(this).each(function(){

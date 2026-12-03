@@ -29,4 +29,11 @@ You can run the test using this command :
 docker compose up -d --build
 ```
 
+For a fresh Docker installation, read the initial `admin` password from the
+running container. Sign in and change it before recreating the container.
+
+```shell
+docker compose exec -T --user root slims cat /run/slims/initial-admin-password
+```
+
 Setting docker default can be change on docker-compose.yml

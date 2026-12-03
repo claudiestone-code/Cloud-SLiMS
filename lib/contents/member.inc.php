@@ -65,7 +65,9 @@ $captcha = Captcha::section('memberarea');
 // check if member already logged in
 $is_member_login = utility::isMemberLogin();
 
-$info = __('Welcome to Member\'s Area where you can view your current loan information and view your membership status.');
+$ux_welcome = __('Welcome to Member\'s Area where you can view your current loan information and view your membership status.');
+// the modern theme prints its welcome text on My library only (template/modern/parts/member.php)
+$info = ($sysconf['template']['theme'] ?? '') === 'modern' ? '' : $ux_welcome;
 if(isset($_SESSION['info'])){
     $info .= PHP_EOL.'<div class="alert alert-'.$_SESSION['info']['status'].'">'.$_SESSION['info']['data'].'</div>';
     unset($_SESSION['info']);
@@ -80,7 +82,8 @@ define('CANT_UPDATE_PASSWD', -3);
 // if member is logged out
 if (isset($_GET['logout']) && $_GET['logout'] == '1') {
     // write log
-    writeLog('member', $_SESSION['m_email'], 'Login', $_SESSION['m_name'] . ' Log Out from address ' . ip());
+    // a member without an e-mail address is logged by member ID (writeLog() needs a string, and this used to crash the log out)
+    writeLog('member', (string)(($_SESSION['m_email'] ?? '') ?: ($_SESSION['mid'] ?? '0')), 'Login', ($_SESSION['m_name'] ?? '') . ' Log Out from address ' . ip());
     // completely destroy session cookie
     simbio_security::destroySessionCookie(null, MEMBER_COOKIES_NAME, SWB, false);
     redirect()->withHeader([
@@ -157,8 +160,22 @@ if ($is_member_login) {
             unset($_POST['biblio']);
             $_POST['biblio'][] = $_tmp_biblio;
         }
+        // only existing, visible titles can be added; ones already in the basket do not count again
+        $_basket_ids = [];
+        foreach ($_POST['biblio'] as $_biblio_id) {
+            if (is_scalar($_biblio_id) && (int)$_biblio_id > 0) $_basket_ids[(int)$_biblio_id] = (int)$_biblio_id;
+        }
+        if ($_basket_ids) {
+            $_found = DB::getInstance()->query('SELECT biblio_id FROM biblio WHERE opac_hide = 0 AND biblio_id IN (' . implode(',', $_basket_ids) . ')')->fetchAll(\PDO::FETCH_COLUMN);
+            $_basket_ids = array_intersect_key($_basket_ids, array_flip(array_map('intval', $_found)));
+        }
+        $_POST['biblio'] = array_values($_basket_ids);
+        $_new_in_basket = count(array_diff($_POST['biblio'], array_map('intval', array_keys($_SESSION['m_mark_biblio']))));
         // check reserve limit
-        if ((count($_SESSION['m_mark_biblio']) + count($_POST['biblio'])) > $sysconf['max_biblio_mark']) {
+        if (!$_POST['biblio']) {
+            $status = false;
+            $message = __('This title could not be found.');
+        } elseif ((count($_SESSION['m_mark_biblio']) + $_new_in_basket) > $sysconf['max_biblio_mark']) {
             $status = false;
             $message = 'Maximum ' . $sysconf['max_biblio_mark'] . ' titles can be added to basket!';
             $info = '<span style="font-size: 120%; font-weight: bold; color: red;">' . $message . '</span>';
@@ -168,7 +185,9 @@ if ($is_member_login) {
                 $_SESSION['m_mark_biblio'][$biblio] = $biblio;
             }
             $status = true;
-            $message = __('Title has been added in the basket.');
+            $message = ($sysconf['template']['theme'] ?? '') === 'modern'
+                ? __('Added to reservation basket')
+                : __('Title has been added in the basket.');
         }
 
         if (isset($_POST['callback']) && $_POST['callback'] === 'json') {
@@ -782,8 +801,11 @@ if ($is_member_login) :
         \SLiMS\Plugins::getInstance()->execute('custom_reserve_notification');
         // save reservation to database
         if ($sysconf['reserve_direct_database'] ?? false) {
+            $reserve_result = saveReserve($dbs, $sysconf);
             header('content-type: application/json');
-            echo json_encode(saveReserve($dbs, $sysconf));
+            // titles still waiting in the basket after this submission (used to refresh the badge)
+            header('X-Basket-Count: ' . count($_SESSION['m_mark_biblio']));
+            echo json_encode($reserve_result);
             exit;
         } else {
             // by email
@@ -992,8 +1014,10 @@ if ($is_member_login) :
                     $.ajax({
                         type: 'POST',
                         url: aHREF, cache: false, data: 'sendReserve=1', async: false,
-                        success: function (ajaxRespond) {
+                        success: function (ajaxRespond, textStatus, jqXHR) {
                             console.log(ajaxRespond)
+                            var basketCount = parseInt(jqXHR.getResponseHeader('X-Basket-Count'), 10);
+                            if (!isNaN(basketCount)) $('#count-basket, .js-basket-count').text(basketCount);
 
                             <?php if ($sysconf['reserve_direct_database'] ?? false): ?>
 

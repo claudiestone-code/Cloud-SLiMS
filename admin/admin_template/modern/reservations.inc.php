@@ -28,17 +28,15 @@ $rows = $db->prepare('SELECT r.reserve_id, r.member_id, r.item_code, r.reserve_d
 $rows->execute($parameters);
 $url = MWB . 'reporting/customs/reserve_list.php';
 $pageUrl = static fn(int $number) => $url . '?' . http_build_query(['query' => $search, 'status' => $status, 'page' => $number]);
+$waiting = \SLiMS\Reservation\Queue::summary()['count'];
 ?>
-<div class="ux-quick ux-admin-tool">
-    <div class="ux-page-head">
+<div class="ux-quick ux-admin-tool ux-queue">
+    <div class="ux-queue-head">
         <h1 class="ux-page-title"><?= __('Reservations') ?></h1>
-        <p class="ux-page-lead"><?= __('Review requests before recording checkout at the library desk.') ?></p>
+        <p class="ux-queue-count"><?= $escape(sprintf($waiting === 1 ? __('%d request waiting for review') : __('%d requests waiting for review'), $waiting)) ?></p>
     </div>
-    <div class="ux-panel-actions">
-        <a class="ux-btn ux-btn-outline" href="<?= $escape($url . '?reportFilters=1') ?>"><?= __('Open reservation report') ?></a>
-    </div>
-    <section class="ux-card ux-panel">
-        <form class="ux-tool-tools submitViaAJAX" action="<?= $escape($url) ?>" method="get" role="search">
+    <section class="ux-card ux-queue-card" aria-label="<?= __('Reservation requests') ?>">
+        <form class="ux-queue-tools submitViaAJAX" action="<?= $escape($url) ?>" method="get" role="search">
             <div class="ux-field">
                 <label for="ux-reservation-query"><?= __('Book, member, or barcode') ?></label>
                 <input class="ux-input" type="search" name="query" id="ux-reservation-query" value="<?= $escape($search) ?>">
@@ -53,20 +51,17 @@ $pageUrl = static fn(int $number) => $url . '?' . http_build_query(['query' => $
             </div>
             <button class="ux-btn ux-btn-primary" type="submit"><?= __('Filter') ?></button>
         </form>
-    </section>
-    <section class="ux-card ux-panel">
-        <h2 class="ux-panel-title"><?= __('Reservation requests') ?></h2>
         <?php if ($total > 0): ?>
-        <div class="ux-table-wrap"><table class="ux-table">
+        <div class="ux-table-wrap"><table class="ux-table ux-queue-table">
             <thead><tr><th><?= __('Book') ?></th><th><?= __('Student') ?></th><th><?= __('Barcode') ?></th><th><?= __('Requested') ?></th><th><?= __('Status') ?></th></tr></thead>
             <tbody>
-            <?php foreach ($rows as $record): ?>
+            <?php foreach ($rows as $record): $expired = $record['reserve_date'] < $cutoff; ?>
                 <tr>
                     <td><?= $escape($record['title'] ?? __('Title unavailable')) ?></td>
                     <td><?= $escape($record['member_name'] ?? $record['member_id']) ?><br><small><?= $escape($record['member_id']) ?></small></td>
                     <td><?= $escape($record['item_code']) ?></td>
                     <td><?= $escape($record['reserve_date']) ?></td>
-                    <td><?= $record['reserve_date'] < $cutoff ? __('Expired') : __('Requested') ?></td>
+                    <td><span class="ux-queue-status <?= $expired ? 'is-expired' : 'is-requested' ?>"><?= $expired ? __('Expired') : __('Requested') ?></span></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -77,7 +72,7 @@ $pageUrl = static fn(int $number) => $url . '?' . http_build_query(['query' => $
             <?php if ($page < $lastPage): ?><a class="ux-link" href="<?= $escape($pageUrl($page + 1)) ?>"><?= __('Next') ?></a><?php endif; ?>
         </div>
         <?php else: ?>
-            <p class="ux-page-lead"><?= $where ? __('No matching requests. Try another search or status.') : __('Submitted requests will appear here.') ?></p>
+            <p class="ux-queue-empty"><?= $where ? __('No matching requests. Try another search or status.') : __('Submitted requests will appear here.') ?></p>
         <?php endif; ?>
     </section>
 </div>

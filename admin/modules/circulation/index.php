@@ -71,7 +71,12 @@ $modernCirculation = ($sysconf['admin_template']['theme'] ?? '') === 'modern';
       $ajaxDD->element_css_class = 'form-control col-3 ajaxInputField';
       $ajaxDD->handler_URL = MWB.'membership/member_AJAX_response.php';
       echo $ajaxDD->out();
+      // "Browse members": same permission as the member ID autocomplete above (membership read access)
+      $can_browse_members = utility::havePrivilege('membership', 'r');
+      if ($can_browse_members) :
       ?>
+      <button type="button" id="browseMembers" class="s-btn btn btn-default ml-2" aria-haspopup="dialog"><?= __('Browse members') ?></button>
+      <?php endif; ?>
       <input type="submit" value="<?= $modernCirculation ? __('Start checkout') : __('Start Transaction') ?>" name="start" id="start" class="s-btn btn <?= $modernCirculation ? 'btn-primary' : 'btn-default' ?>" />
       <?php if($sysconf['barcode_reader']) : ?>
       <a class="s-btn btn btn-default notAJAX" id="barcodeReader" href="<?php echo MWB.'circulation/barcode_reader.php?mode=membership' ?>"><?= __('Open Barcode Reader - Experimental (F8)')?></a>
@@ -81,6 +86,9 @@ $modernCirculation = ($sysconf['admin_template']['theme'] ?? '') === 'modern';
   </div>
 </div>
 <?php 
+  if (!empty($can_browse_members)) {
+    include __DIR__.'/member_picker.inc.php';
+  }
   if($sysconf['barcode_reader']) {
     ob_start();
     require SB.'admin/'.$sysconf['admin_template']['dir'].'/barcodescannermodal.tpl.php';

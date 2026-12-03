@@ -54,7 +54,8 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
     if ($copies['shelf'] !== '') {
         $output .= '<p>' . ux_e(sprintf(__('Shelf %s'), $copies['shelf'])) . '</p>';
     }
-    $output .= '</div><div class="ux-result-actions"><a class="ux-btn ux-btn-outline ux-btn-sm" href="' . ux_e($detail_url) . '">' . __('View details') . '</a>' . $bookmark . $basket . '</div></article>';
+    // the title is the link to Book details; no second "View details" button
+    $output .= '</div><div class="ux-result-actions">' . $bookmark . $basket . '</div></article>';
 
     return $output;
 }

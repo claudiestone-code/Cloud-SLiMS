@@ -47,6 +47,7 @@ if (!isset($_SESSION['memberID'])) { die(); }
 
 require SIMBIO.'simbio_GUI/table/simbio_table.inc.php';
 require SIMBIO.'simbio_UTILS/simbio_date.inc.php';
+require __DIR__.'/modern_txn.inc.php';
 
 // page title
 $page_title = 'Member Loan List';
@@ -152,6 +153,8 @@ function triggerKeys(){
 </script>
 <?php
 $js = ob_get_clean();
+// modern theme: buttons, reserved list and queue table styles for this frame
+$js .= ux_circ_frame_css();
 
 // start the output buffering
 ob_start();
@@ -164,7 +167,7 @@ if (isset($_SESSION['memberID'])) {
         <form name="itemLoan" id="loanForm" action="circulation_action.php" method="post" class="form-inline">
             <?php echo __('Insert Item Code/Barcode'); ?>&nbsp;
             <input type="text" id="tempLoanID" name="tempLoanID" onKeyUp="triggerKeys()" class="form-control col-md-3"  />
-            <input type="submit" value="<?php echo __('Loan'); ?>" id="executeLoan" class="s-btn btn btn-default" />
+            <input type="submit" value="<?php echo __('Add to loan'); ?>" id="executeLoan" class="s-btn btn btn-outline-primary ux-add-btn" />
             <?php if($sysconf['barcode_reader']) : ?>
             <a class="s-btn btn btn-default notAJAX" id="barcodeReader" href="<?php echo MWB.'circulation/barcode_reader.php?mode=circulation' ?>">Open Barcode Reader - Experimental (F8)</a>
             <?php endif ?>
@@ -183,6 +186,49 @@ if (isset($_SESSION['memberID'])) {
     </script>
     <?php endif ?>
     <!--item loan form end-->
+    <?php
+    // reservations of this member that can be loaned now (one click each); the Reserve tab stays for managing them
+    $ready_reservations = array();
+    $other_reservations = 0;
+    $queued_items = isset($_SESSION['temp_loan']) && is_array($_SESSION['temp_loan']) ? $_SESSION['temp_loan'] : array();
+    foreach (\SLiMS\Reservation\Queue::forMember($memberID) as $reservation) {
+        if ($reservation['item_code'] !== '' && isset($queued_items[$reservation['item_code']])) continue; // already in this transaction
+        if ($reservation['assessment']['ok']) {
+            $ready_reservations[] = $reservation;
+        } else {
+            $other_reservations++;
+        }
+    }
+    if ($ready_reservations || $other_reservations) :
+    ?>
+    <section class="ux-rsv" aria-labelledby="ux-rsv-title">
+        <div class="ux-rsv-head">
+            <h3 id="ux-rsv-title"><?php echo __('Reserved for this member'); ?></h3>
+            <?php if ($ready_reservations) : ?>
+            <span class="ux-rsv-count"><?php echo sprintf(__('%d ready to loan'), count($ready_reservations)); ?></span>
+            <?php endif; ?>
+        </div>
+        <?php if ($ready_reservations) : ?>
+        <ul class="ux-rsv-list">
+            <?php foreach ($ready_reservations as $reservation) : ?>
+            <li class="ux-rsv-item">
+                <div>
+                    <span class="ux-rsv-title"><?php echo htmlspecialchars((string)$reservation['title'], ENT_QUOTES, 'UTF-8'); ?></span>
+                    <span class="ux-rsv-meta"><?php echo htmlspecialchars(sprintf(__('Copy %s'), $reservation['item_code']), ENT_QUOTES, 'UTF-8'); ?> &middot; <?php echo htmlspecialchars(sprintf(__('Reserved %s'), substr((string)$reservation['reserve_date'], 0, 10)), ENT_QUOTES, 'UTF-8'); ?></span>
+                </div>
+                <form method="post" action="circulation_action.php" onsubmit="var b=this.querySelector('button'); if (b.disabled) { return false; } b.disabled = true;">
+                    <input type="hidden" name="reserveLoanID" value="<?php echo (int)$reservation['reserve_id']; ?>" />
+                    <button type="submit" class="btn btn-outline-primary ux-add-btn"><?php echo __('Add to loan'); ?><span class="sr-only">: <?php echo htmlspecialchars((string)$reservation['title'], ENT_QUOTES, 'UTF-8'); ?></span></button>
+                </form>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+        <?php if ($other_reservations) : ?>
+        <p class="ux-rsv-more"><?php echo sprintf($other_reservations === 1 ? __('%d other reservation cannot be loaned now (expired, copy on loan or no copy assigned). See the Reserve tab.') : __('%d other reservations cannot be loaned now (expired, copy on loan or no copy assigned). See the Reserve tab.'), $other_reservations); ?></p>
+        <?php endif; ?>
+    </section>
+    <?php endif; ?>
     <?php
     // make a list of temporary loan if there is any
     if (count($_SESSION['temp_loan']) > 0) {
@@ -229,6 +275,7 @@ if (isset($_SESSION['memberID'])) {
         }
 
         echo $temp_loan_list->printTable();
+        echo '<p class="ux-save-hint">'.__('Nothing is saved until you click Finish Transaction. Removing a copy here leaves its reservation in place.').'</p>';
     }
 
 }

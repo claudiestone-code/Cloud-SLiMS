@@ -14,6 +14,7 @@ $ux_footer_info = array_filter([ux_opt('modern_hours_short'), ux_borrow_rule_tex
         </div>
     </div>
 </footer>
+<?php if (utility::isMemberLogin()): ?></div></div><?php endif; ?>
 
 <?php if (!empty($sysconf['chat_system']['enabled']) && !empty($sysconf['chat_system']['opac'])): ?>
     <div id="show-pchat2" class="ux-chat-button">
@@ -27,6 +28,13 @@ $ux_footer_info = array_filter([ux_opt('modern_hours_short'), ux_borrow_rule_tex
 <script>$('.ux-result-title, .ux-result-meta').highlight(<?= $ux_keywords_js ?>);</script>
 <?php endif; ?>
 <script src="<?= ux_shared('js/app_jquery.js') ?>"></script>
+<script>window.uxLogoutConfirm = <?= json_encode([
+    'title' => __('Log out?'),
+    'text' => __('You will need to sign in again to use your library account.'),
+    'cancel' => __('Cancel'),
+    'confirm' => __('Log out'),
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
+<script src="<?= JWB . v('logout_confirm.js') ?>"></script>
 <script src="<?= ux_asset('modern.js') ?>"></script>
 <?php if (!empty($sysconf['chat_system']['enabled']) && !empty($sysconf['chat_system']['opac'])): ?>
 <script>

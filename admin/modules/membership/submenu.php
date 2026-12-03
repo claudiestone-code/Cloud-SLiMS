@@ -25,7 +25,7 @@ do_checkIP('smc-membership');
 
 $menu['membership.header-membership'] = array('Header', __('MEMBERSHIP'));
 $menu['membership.view-member-list'] = array(__('View Member List'), MWB.'membership/index.php', __('View Library Member List'));
-$menu['membership.add-new-member'] = array(__('Add New Member'), MWB.'membership/index.php?action=detail', __('Add New Library Member Data'));
+$menu['membership.add-new-member'] = array(($GLOBALS['sysconf']['admin_template']['theme'] ?? '') === 'modern' ? __('Add member') : __('Add New Member'), MWB.'membership/index.php?action=detail', __('Add New Library Member Data'));
 $menu['membership.member-type'] = array(__('Member Type'), MWB.'membership/member_type.php', __('View and modify member type'));
 $menu['membership.header-tools'] = array('Header', __('TOOLS'));
 $menu['membership.member-card-printing'] = array(__('Member Card Printing'), MWB.'membership/member_card_generator.php', __('Print Member Card'));

@@ -305,11 +305,26 @@ function ux_icon(string $name, string $class = 'ux-icon'): string
         'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
         'basket' => '<path d="M3 6h18l-2 12H5z"/><path d="M9 6a3 3 0 0 1 6 0"/>',
         'logout' => '<path d="M15 4h4v16h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/>',
+        'home' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>',
+        'swap' => '<path d="M4 8h15"/><path d="m15 4 4 4-4 4"/><path d="M20 16H5"/><path d="m9 12-4 4 4 4"/>',
+        'bookmark' => '<path d="M6 3h12v18l-6-4-6 4z"/>',
+        'info' => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/>',
+        'close' => '<path d="M6 6l12 12"/><path d="M18 6 6 18"/>',
     ];
     $svg = $paths[$name] ?? '';
     return '<svg class="' . ux_e($class) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $svg . '</svg>';
 }
 
+/**
+ * Number of titles in the reservation basket that are waiting to be submitted.
+ * The basket is the SLiMS session basket ($_SESSION['m_mark_biblio']); submitted
+ * requests are stored in the reserve table and are not counted here.
+ */
+function ux_basket_count(): int
+{
+    $basket = $_SESSION['m_mark_biblio'] ?? [];
+    return is_array($basket) ? count($basket) : 0;
+}
 /** Which top-level page is being shown (for highlighting the menu) */
 function ux_current_page(): string
 {

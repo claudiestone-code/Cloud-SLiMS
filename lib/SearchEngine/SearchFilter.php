@@ -159,11 +159,11 @@ HTML;
                 case 'range':
                     list($from, $to) = is_null($value) ? [$filter['from'], $filter['to']] : explode(';', $value);
                     $str .= <<<HTML
-                        <div class="row d-flex justify-content-between align-items-center mb-4">
+                        <div class="row d-flex justify-content-between align-items-center mb-4 ux-year-range">
                             <div class="flex-1">
                                 <input type="text" class="form-control js-input-from" value="0" />
                             </div>
-                            <div class="px-3">To</div>
+                            <div class="px-3 ux-year-to">To</div>
                             <div class="flex-1">
                                 <input type="text" class="form-control js-input-to" value="0" />
                             </div>

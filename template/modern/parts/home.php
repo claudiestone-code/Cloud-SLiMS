@@ -30,7 +30,6 @@ $ux_rules = ux_loan_rules();
                     <?php if ($book['meta'] !== ''): ?><p class="ux-book-meta"><?= ux_e($book['meta']) ?></p><?php endif; ?>
                     <div class="ux-book-foot">
                         <span class="ux-badge <?= $book['available'] > 0 ? 'ux-badge-success' : 'ux-badge-muted' ?>"><?= ux_e($book['total'] === 0 ? __('No copies registered') : ux_copies_label($book['available'])) ?></span>
-                        <a class="ux-btn ux-btn-outline ux-btn-sm" href="index.php?p=show_detail&amp;id=<?= $book['id'] ?>"><?= __('View details') ?></a>
                     </div>
                 </article>
                 <?php endforeach; ?>
@@ -40,7 +39,7 @@ $ux_rules = ux_loan_rules();
             <?php endif; ?>
         </section>
 
-        <div class="ux-info-grid">
+        <div class="ux-info-grid" id="library-guide">
             <section class="ux-card ux-panel" id="borrowing-guide" aria-labelledby="borrow-title">
                 <h2 id="borrow-title" class="ux-panel-title"><?= __('How to borrow') ?></h2>
                 <p class="ux-panel-lead">

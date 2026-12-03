@@ -91,6 +91,16 @@ body.ux-admin {
 }
 .ux-nav-link:hover { background: rgba(255,255,255,.08); }
 .ux-nav-icon { width: 21px; height: 21px; flex: none; }
+/* count beside a menu entry (same pill as the student's "My reservations" badge) */
+.ux-count { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; background: #fff; color: var(--ux-navy); font-size: 12.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.ux-nav-item.is-active > .ux-nav-link .ux-count { color: var(--ux-side-active); }
+.ux-count.is-bumped { animation: ux-bump .6s ease; }
+@keyframes ux-bump { 0% { transform: scale(1); } 35% { transform: scale(1.35); background: #6cc4ff; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ux-count.is-bumped { animation: none; } }
+/* "New reservation request." toast */
+#toast-container > .ux-reserve-toast { background-color: var(--ux-navy); background-image: none !important; padding: 15px 40px 15px 18px; width: 340px; max-width: calc(100vw - 24px); font-family: var(--ux-font); font-size: 14.5px; opacity: 1; }
+.ux-reserve-toast .ux-reserve-toast-link { display: inline-block; margin-top: 6px; color: #fff !important; font-weight: 600; text-decoration: underline; }
+.ux-reserve-toast .ux-reserve-toast-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .ux-nav-item.is-active > .ux-nav-link { background: var(--ux-side-active); color: #fff !important; font-weight: 600; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
 .ux-nav-item.is-active > .ux-nav-link::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: var(--ux-side-accent); }
 
@@ -102,10 +112,47 @@ body.ux-admin {
 .ux-subnav .subMenuItem:hover { background: rgba(255,255,255,.08); }
 .ux-subnav .subMenuItem.curModuleLink { background: rgba(255,255,255,.14); color: #fff !important; font-weight: 600; }
 
-.ux-side-foot { border-top: 1px solid rgba(255,255,255,.18); margin: 0 24px; padding: 18px 0 20px; }
-.ux-side-foot-link { display: flex; align-items: center; gap: 12px; white-space: nowrap; color: var(--ux-side-text) !important; font-size: 14px; padding: 8px 0; text-decoration: none !important; }
-.ux-side-foot-link:hover { color: #fff !important; text-decoration: underline !important; }
-.ux-side-version { color: var(--ux-side-muted); font-size: 12px; margin-top: 30px; }
+/* utility area at the bottom of the sidebar: student catalog, help and log out share one look (same as the student sidebar) */
+.ux-side-foot { flex: none; border-top: 1px solid rgba(255,255,255,.18); margin: 0 12px; padding: 8px 0 12px; }
+.ux-side-foot-link { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 10px; border: 0; border-radius: 4px; background: transparent; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.25; text-align: left; white-space: normal; overflow-wrap: anywhere; color: var(--ux-side-text) !important; text-decoration: none !important; cursor: pointer; }
+.ux-side-foot-link:hover { background: rgba(255,255,255,.1); color: #fff !important; text-decoration: none !important; }
+.ux-side-foot-link:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.ux-side-foot-link svg { width: 19px; height: 19px; flex: none; stroke-width: 2; }
+@media (max-width: 960px) { .ux-side-foot-link { min-height: 44px; } }
+.ux-side-version { color: var(--ux-side-muted); font-size: 12px; margin: 10px 0 0 12px; }
+/* Account: signed-in name, profile, log out (same idea as the student sidebar) */
+.ux-side-utility { padding-bottom: 6px; }
+.ux-side-account { padding-top: 6px; border-top: 1px solid rgba(255,255,255,.14); }
+.ux-account-heading { margin: 0; padding: 8px 12px 2px; color: var(--ux-side-muted); font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.ux-account-name { display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 10px; color: #fff; font-size: 14.5px; font-weight: 600; }
+.ux-account-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; font-size: 13px; font-weight: 700; line-height: 1; }
+.ux-account-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ux-side-foot-link[aria-current="page"] { background: var(--ux-side-active); color: #fff !important; font-weight: 600; }
+/* short windows: the whole sidebar scrolls instead of squeezing the menu */
+@media (max-height: 720px) {
+    .ux-sidebar { overflow-y: auto; }
+    .ux-side-scroll { flex: none; overflow: visible; }
+}
+/* Tools group in the Bibliography and Members sidebar (collapsed unless its page is open) */
+.ux-subtools { margin-top: 10px; border-top: 1px solid rgba(255,255,255,.14); }
+.ux-subtools > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 10px 8px 6px; border-radius: 4px; color: var(--ux-side-muted); font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.ux-subtools > summary::-webkit-details-marker { display: none; }
+.ux-subtools > summary::after { content: "+"; font-size: 15px; line-height: 1; letter-spacing: 0; }
+.ux-subtools[open] > summary::after { content: "\2212"; }
+.ux-subtools > summary:hover { color: #fff; }
+.ux-subtools > summary:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+/* Overview: backup reminder as one slim line (the button and text stay the same) */
+.ux-admin .ux-backup-reminder { padding: 8px 14px; margin-top: 12px !important; font-size: 14px; line-height: 1.4; }
+.ux-admin .ux-backup-reminder .btn { padding: 4px 12px; font-size: 13px; line-height: 1.4; margin-left: 4px; vertical-align: baseline; }
+/* the one primary action at the top of a list page */
+.ux-page-primary { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin: 0 0 12px; }
+.ux-primary-action { min-height: 40px; padding: 8px 18px; font-size: 15px; font-weight: 600; }
+/* one toolbar for the selected rows of a list (Delete selected, UCS upload, clear) */
+.ux-bulkbar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 10px; padding: 10px 14px; background: var(--ux-navy); color: #fff; border-radius: var(--ux-radius); }
+.ux-bulkbar[hidden] { display: none; }
+.ux-bulk-count { margin-right: auto; font-weight: 600; font-size: 14.5px; }
+.ux-bulkbar .btn { min-height: 36px; }
+.ux-bulkbar .btn-default { background: #fff; border-color: #fff; color: var(--ux-navy); }
 
 /* ---------- top bar and content ---------- */
 .ux-shell { margin-left: var(--ux-side-w); min-height: 100vh; display: flex; flex-direction: column; }
@@ -124,14 +171,6 @@ body.ux-admin {
 .ux-crumb-current { color: var(--ux-ink); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .ux-topbar-right { display: flex; align-items: center; gap: 24px; }
 .ux-sample-badge { background: #eef2f6; color: var(--ux-muted); font-size: 11px; font-weight: 500; padding: 5px 30px 5px 10px; border-radius: 4px; }
-.ux-user { border-left: 1px solid var(--ux-line); padding-left: 24px; }
-.ux-user-btn { display: flex; align-items: center; gap: 28px; background: none; border: 0; padding: 4px 0; text-align: left; cursor: pointer; }
-.ux-user-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 120px; }
-.ux-user-name { color: var(--ux-ink); font-size: 14px; font-weight: 600; }
-.ux-user-role { color: var(--ux-muted); font-size: 12px; }
-.ux-user-caret { width: 14px; height: 14px; color: var(--ux-muted); margin-left: 70px; }
-.ux-user-menu { font-size: 14px; min-width: 220px; }
-.ux-user-menu .dropdown-item { color: var(--ux-ink); padding: 8px 16px; }
 
 body.ux-admin #mainContent.ux-main {
     margin: 0; flex: 1 0 auto; overflow: visible;
@@ -158,17 +197,14 @@ body.ux-admin footer.ux-footer { margin: 0; padding: 18px 32px 16px; border-top:
 .ux-backdrop { position: fixed; inset: 0; background: rgba(10, 25, 50, .4); z-index: 35; }
 .ux-backdrop[hidden] { display: none; }
 @media (max-width: 960px) {
-    .ux-sidebar { transform: translateX(-100%); transition: transform .2s ease; }
-    body.ux-side-open .ux-sidebar { transform: none; }
+    .ux-sidebar { transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
+    body.ux-side-open .ux-sidebar { transform: none; visibility: visible; transition: transform .2s ease, visibility 0s; }
     .ux-shell { margin-left: 0; }
     .ux-side-toggle { display: inline-flex; }
     .ux-topbar { padding: 0 16px; }
     .ux-admin .loader { left: 0; width: 100%; }
     body.ux-admin #mainContent.ux-main { padding: 20px 16px 32px; }
-    .ux-sample-badge { display: none; }
-    .ux-user { border-left: 0; padding-left: 0; }
-    .ux-user-text { min-width: 0; }
-    .ux-user-caret { margin-left: 8px; }
+    .ux-sample-badge { padding: 4px 10px; }
     .ux-crumbs > a, .ux-crumb-sep { display: none; }
 }
 

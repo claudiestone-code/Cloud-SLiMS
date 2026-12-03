@@ -2,8 +2,8 @@
 /**
  * Modern admin template
  *
- * Dark-blue sidebar with the main library tasks, a top bar with breadcrumb and
- * the signed-in user, and the SLiMS module pages in the content area.
+ * Dark-blue sidebar with the main library tasks and the signed-in user's Account section,
+ * a top bar with the breadcrumb, and the SLiMS module pages in the content area.
  * Module pages are still loaded by SLiMS' own AJAX loader into #mainContent,
  * so every existing admin page and plugin keeps working.
  */
@@ -42,9 +42,24 @@ if ($current_module !== '' && $ux_view !== '' && isset($defaultUrl)) {
     }
 }
 
+// Reservations has its own entry (with the live count) in the main sidebar, so it is not repeated under Circulation
+if ($current_module === 'circulation') {
+    $sub_menu = preg_replace('#<a class="subMenuItem[^"]*"\s+href="[^"]*reporting/customs/reserve_list\.php[^"]*"[^>]*>.*?</a>#s', '', $sub_menu);
+}
 // on the dashboard no module page is open, so no shortcut is highlighted
 if ($current_module === '') {
     $sub_menu = str_replace('subMenuItem curModuleLink', 'subMenuItem ', $sub_menu);
+    // "My profile and password" lives in Account; Theme and Shortcut Setting live under Settings.
+    // Shortcuts a user added themselves stay.
+    foreach (['system/app_user.php?changecurrent=true&action=detail', 'system/shortcut.php', 'system/theme.php'] as $ux_dupe) {
+        $sub_menu = preg_replace('#<a class="subMenuItem[^"]*"\s+href="[^"]*' . preg_quote($ux_dupe, '#') . '"[^>]*>.*?</a>#s', '', $sub_menu);
+    }
+    // a group header with no links left under it goes too
+    $sub_menu = preg_replace('#<div class="subMenuHeader[^"]*">[^<]*</div>\s*(?=<div class="subMenuHeader|&nbsp;|$)#', '', $sub_menu);
+    // the remaining shortcuts take little room on the dashboard once they are collapsed
+    if (trim(strip_tags(str_replace('&nbsp;', '', $sub_menu))) !== '') {
+        $sub_menu = '<details class="ux-subtools ux-subtools-shortcuts"><summary>' . __('Shortcuts') . '</summary>' . $sub_menu . '</details>';
+    }
 }
 
 // sidebar: main library tasks (shown only when the user has access to the module)
@@ -88,12 +103,49 @@ $ux_icons = [
     'help' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/>',
     'chevron' => '<path d="m6 9 6 6 6-6"/>',
     'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    'logout' => '<path d="M15 4h4v16h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/>',
+    'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
 ];
 $ux_icon = static function ($name) use ($ux_icons) {
     return '<svg class="ux-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($ux_icons[$name] ?? '') . '</svg>';
 };
 
-$ux_render_item = static function (array $item) use ($ux_active, $ux_allowed, $ux_icon, $ux_e, $sub_menu) {
+// Bibliography and Members: infrequent entries (copy cataloguing, advanced cataloguing, printing,
+// import and export) go into one collapsible "Tools" group under the everyday entries.
+// Only the grouping changes; each link keeps its destination and the menu keeps its permission filter.
+if (in_array($current_module, ['bibliography', 'membership'], true) && trim(strip_tags(str_replace('&nbsp;', '', $sub_menu))) !== '') {
+    $ux_sub_clean = preg_replace('/&nbsp;\s*$/', '', $sub_menu);
+    // Advanced cataloging is the bibliography form, not the "Add book" short form; it moves to Tools
+    $ux_sub_tools_items = '';
+    $ux_sub_main = '';
+    $ux_sub_tools = '';
+    $ux_sub_tools_open = false;
+    if ($current_module === 'bibliography') {
+        // the sub-menu writes two spaces before href (class="subMenuItem " href=...)
+        $ux_sub_clean = preg_replace_callback('/<a class="subMenuItem[^"]*"\s+href="[^"]*bibliography\/index\.php\?action=detail".*?<\/a>/s',
+            static function ($m) use (&$ux_sub_tools_items) { $ux_sub_tools_items .= $m[0]; return ''; }, $ux_sub_clean);
+    }
+    // each block is one group header with its links
+    foreach (preg_split('/(?=<div class="subMenuHeader)/', $ux_sub_clean, -1, PREG_SPLIT_NO_EMPTY) as $ux_block) {
+        if (preg_match('/subMenuHeader-(tools|copy)/', $ux_block)) {
+            $ux_sub_tools .= $ux_block;
+            $ux_sub_tools_open = $ux_sub_tools_open || strpos($ux_block, 'curModuleLink') !== false;
+        } else {
+            $ux_sub_main .= $ux_block;
+        }
+    }
+    $ux_sub_tools_open = $ux_sub_tools_open || strpos($ux_sub_tools_items, 'curModuleLink') !== false;
+    if ($ux_sub_tools_items !== '' || $ux_sub_tools !== '') {
+        $sub_menu = $ux_sub_main
+            . '<details class="ux-subtools"' . ($ux_sub_tools_open ? ' open' : '') . '><summary>' . __('Tools') . '</summary>'
+            . $ux_sub_tools_items . $ux_sub_tools . '</details>&nbsp;';
+    } else {
+        $sub_menu = $ux_sub_main . '&nbsp;';
+    }
+}
+// requests waiting for staff (filled in when the Reservations entry is shown to this user)
+$ux_reserve = null;
+$ux_render_item = static function (array $item) use ($ux_active, $ux_allowed, $ux_icon, $ux_e, $sub_menu, &$ux_reserve) {
     if ($item['mod'] !== '' && !isset($ux_allowed[$item['mod']])) return '';
     if ($item['key'] === 'reservations' && (int)($_SESSION['uid'] ?? 0) !== 1 && !utility::haveAccess('circulation.reserve-list')) return '';
     $href = $item['href'] ?? ('index.php?mod=' . rawurlencode($item['mod']) . (isset($item['page']) ? '&page=' . rawurlencode($item['page']) : ''));
@@ -101,7 +153,13 @@ $ux_render_item = static function (array $item) use ($ux_active, $ux_allowed, $u
     $html = '<li class="ux-nav-item' . ($active ? ' is-active' : '') . '">';
     $html .= '<a class="ux-nav-link notAJAX" href="' . $ux_e($href) . '"' . ($active ? ' aria-current="page"' : '')
         . (!empty($item['title']) ? ' title="' . $ux_e($item['title']) . '"' : '') . '>'
-        . $ux_icon($item['icon']) . '<span>' . $ux_e($item['label']) . '</span></a>';
+        . $ux_icon($item['icon']) . '<span>' . $ux_e($item['label']) . '</span>';
+    if ($item['key'] === 'reservations') {
+        // submitted requests only: a title in a student's basket is not counted until it is submitted
+        $ux_reserve = \SLiMS\Reservation\Queue::summary();
+        $html .= ' <span class="ux-count js-reserve-count" title="' . $ux_e(__('Reservation requests waiting for review')) . '">' . $ux_reserve['count'] . '</span>';
+    }
+    $html .= '</a>';
     // pages of the open module
     if ($active && !in_array($item['key'], ['reservations', 'backup'], true) && trim(strip_tags(str_replace('&nbsp;', '', $sub_menu))) !== '') {
         $html .= '<div class="ux-subnav">' . $sub_menu . '</div>';
@@ -169,6 +227,7 @@ $ux_brand_bottom = count($ux_brand_words) > 2 ? implode(' ', array_slice($ux_bra
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <link href="<?= $ux_theme_url ?>style.css?v=<?= $ux_version('style.css') ?>" rel="stylesheet" type="text/css" />
     <link href="<?= $ux_theme_url ?>components.css?v=<?= $ux_version('components.css') ?>" rel="stylesheet" type="text/css" />
+    <link href="<?= SWB ?>css/<?= v('logout_confirm.css') ?>" rel="stylesheet" type="text/css" />
 
     <script src="<?= JWB ?>jquery.js"></script>
     <script src="<?= JWB ?>updater.js"></script>
@@ -218,8 +277,19 @@ $ux_brand_bottom = count($ux_brand_words) > 2 ? implode(' ', array_slice($ux_bra
         <?php endif; ?>
     </div>
     <div class="ux-side-foot">
-        <a class="ux-side-foot-link notAJAX" href="<?= SWB ?>index.php" target="_blank" rel="noopener"><?= $ux_icon('external') ?><span><?= __('Open student catalog') ?></span></a>
-        <a class="ux-side-foot-link notAJAX ux-help-toggle" href="#" role="button"><?= $ux_icon('help') ?><span><?= __('Help & user guide') ?></span></a>
+        <div class="ux-side-utility">
+            <a class="ux-side-foot-link notAJAX" href="<?= SWB ?>index.php" target="_blank" rel="noopener"><?= $ux_icon('external') ?><span><?= __('Open student catalog') ?></span></a>
+            <a class="ux-side-foot-link notAJAX ux-help-toggle" href="#" role="button"><?= $ux_icon('help') ?><span><?= __('Help & user guide') ?></span></a>
+        </div>
+        <section class="ux-side-account" aria-labelledby="ux-account-title">
+            <h2 class="ux-account-heading" id="ux-account-title"><?= __('Account') ?></h2>
+            <p class="ux-account-name" title="<?= $ux_e($ux_user_role) ?>">
+                <span class="ux-account-avatar" aria-hidden="true"><?= $ux_e(mb_strtoupper(mb_substr(trim((string)$ux_user_name), 0, 1)) ?: '?') ?></span>
+                <span class="ux-account-text"><span class="sr-only"><?= __('Signed in as') ?> </span><?= $ux_e($ux_user_name) ?></span>
+            </p>
+            <a class="ux-side-foot-link notAJAX ux-load" href="<?= MWB ?>system/app_user.php?changecurrent=true&amp;action=detail"><?= $ux_icon('user') ?><span><?= __('My profile and password') ?></span></a>
+            <button type="button" class="ux-side-foot-link ux-side-logout" data-logout-confirm data-logout-url="<?= $ux_e(AWB . 'logout.php') ?>"><?= $ux_icon('logout') ?><span><?= __('Log out') ?></span></button>
+        </section>
         <div class="ux-side-version"><?= $ux_e($ux_short_version) ?></div>
     </div>
 </aside>
@@ -237,24 +307,6 @@ $ux_brand_bottom = count($ux_brand_words) > 2 ? implode(' ', array_slice($ux_bra
             <?php if ((int)($sysconf['admin_template']['modern_sample_badge'] ?? 1) === 1): ?>
                 <span class="ux-sample-badge"><?= __('Sample data') ?></span>
             <?php endif; ?>
-            <div class="ux-user dropdown">
-                <button class="ux-user-btn" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    <span class="ux-user-text">
-                        <span class="ux-user-name"><?= $ux_e($ux_user_name) ?></span>
-                        <span class="ux-user-role"><?= $ux_e($ux_user_role) ?></span>
-                    </span>
-                    <svg class="ux-user-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $ux_icons['chevron'] ?></svg>
-                </button>
-                <div class="dropdown-menu dropdown-menu-right ux-user-menu">
-                    <a class="dropdown-item ux-load" href="<?= MWB ?>system/app_user.php?changecurrent=true&amp;action=detail"><?= __('My profile and password') ?></a>
-                    <?php if (isset($ux_allowed['system'])): ?>
-                    <a class="dropdown-item ux-load" href="<?= MWB ?>system/theme.php"><?= __('Theme') ?></a>
-                    <?php endif; ?>
-                    <a class="dropdown-item notAJAX" href="<?= SWB ?>index.php" target="_blank" rel="noopener"><?= __('Open student catalog') ?></a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item notAJAX" href="logout.php"><?= __('Log out') ?></a>
-                </div>
-            </div>
         </div>
     </header>
 
@@ -290,13 +342,42 @@ $ux_brand_bottom = count($ux_brand_words) > 2 ? implode(' ', array_slice($ux_bra
 <!-- fake submit iframe for search form, DONT REMOVE THIS! -->
 <iframe name="blindSubmit" style="display: none; visibility: hidden; width: 0; height: 0;"></iframe>
 
+<?php if ($ux_reserve !== null):
+    // one token per sign-in, so what was announced during an earlier sign-in is not announced again
+    if (empty($_SESSION['reserve_watch'])) $_SESSION['reserve_watch'] = bin2hex(random_bytes(8));
+?>
+<script>
+    window.uxReservations = <?= json_encode([
+        'url' => MWB . 'circulation/reserve_count.php',
+        'link' => 'index.php?mod=circulation&page=reserve_list',
+        'interval' => 15000,
+        'token' => $_SESSION['reserve_watch'],
+        'latest' => $ux_reserve['latest'],
+        'text' => [
+            'one' => __('New reservation request.'),
+            'many' => __('%d new reservation requests.'),
+            'view' => __('View reservations'),
+        ],
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+</script>
+<?php endif; ?>
 <script>
     window.uxAdmin = {
         helpUrl: <?= json_encode(AWB . 'help.php?url=') ?>,
-        noHelp: <?= json_encode(__('There is no help page for this screen yet. The SLiMS user guide is at slims.web.id/docs.')) ?>
+        noHelp: <?= json_encode(__('There is no help page for this screen yet. The SLiMS user guide is at slims.web.id/docs.')) ?>,
+        bulk: <?= json_encode(['selected' => __('%d selected'), 'clear' => __('Clear selection')], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
     };
     $('.loader').toggleClass('hidden').hide();
 </script>
+<script>
+    window.uxLogoutConfirm = <?= json_encode([
+        'title' => __('Log out?'),
+        'text' => __('You will need to sign in again to use the library system.'),
+        'cancel' => __('Cancel'),
+        'confirm' => __('Log out'),
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+</script>
+<script src="<?= JWB . v('logout_confirm.js') ?>"></script>
 <script src="<?= $ux_theme_url ?>modern.js?v=<?= $ux_version('modern.js') ?>"></script>
 <?php include 'chat.php'; ?>
 </body>
