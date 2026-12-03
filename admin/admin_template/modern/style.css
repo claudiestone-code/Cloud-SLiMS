@@ -128,6 +128,18 @@ body.ux-admin {
 .ux-account-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; font-size: 13px; font-weight: 700; line-height: 1; }
 .ux-account-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ux-side-foot-link[aria-current="page"] { background: var(--ux-side-active); color: #fff !important; font-weight: 600; }
+/* Account section (admin sidebar): text colours only. The sidebar blue and the thin divider stay. */
+.ux-side-account { background: transparent; border-top: 1px solid rgba(255,255,255,.14); color: #FFFFFF; }
+.ux-side-account .ux-account-heading { color: #B8CBE3; }
+.ux-side-account .ux-account-name { color: #FFFFFF; }
+.ux-side-account .ux-account-avatar { background: rgba(255,255,255,.2); color: #FFFFFF; }
+/* icons take the colour of their link text (the stroke is currentColor) */
+.ux-side-account .ux-side-foot-link { color: #FFFFFF !important; }
+.ux-side-account .ux-side-foot-link svg { color: inherit; stroke: currentColor; }
+.ux-side-account .ux-side-foot-link:hover { background: rgba(255,255,255,.1); color: #FFFFFF !important; }
+.ux-side-account .ux-side-foot-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: -2px; }
+/* active profile row: the sidebar's lighter blue highlight with white text */
+.ux-side-account .ux-side-foot-link[aria-current="page"] { background: var(--ux-side-active); color: #FFFFFF !important; font-weight: 600; }
 /* short windows: the whole sidebar scrolls instead of squeezing the menu */
 @media (max-height: 720px) {
     .ux-sidebar { overflow-y: auto; }
