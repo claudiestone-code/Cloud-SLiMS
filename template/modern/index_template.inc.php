@@ -2,7 +2,7 @@
 /**
  * Modern public (OPAC) template - page router
  *
- * Layout and look follow the "SMPN 174 Jakarta" UI design:
+ * Layout and look follow the "SDN 03 Jakarta" UI design:
  * header with library name and menu, light-blue search hero,
  * card based content and a one-line footer.
  */

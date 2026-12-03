@@ -49,7 +49,7 @@ function ux_library_name(): string
 {
     global $sysconf;
     $name = trim(strip_tags($sysconf['library_name'] ?? ''));
-    return $name === '' || $name === 'Senayan' ? 'SMPN 174 Jakarta' : $name;
+    return $name === '' || $name === 'Senayan' ? 'SDN 03 Jakarta' : $name;
 }
 
 function ux_library_subname(): string
@@ -109,7 +109,7 @@ function ux_reservation_signin_book(string $destination): ?string
     return $result && ($row = $result->fetch_row()) ? (string)$row[0] : null;
 }
 
-/** Title used on the home page and in the footer, e.g. "SMPN 174 Jakarta Library" */
+/** Title used on the home page and in the footer, e.g. "SDN 03 Jakarta Library" */
 function ux_site_title(): string
 {
     $custom = trim(strip_tags((string)ux_opt('modern_hero_title')));

@@ -186,7 +186,7 @@ foreach (array_merge($ux_nav, $ux_more) as $ux_item) {
 
 $ux_library = trim(strip_tags($sysconf['library_name'] ?? ''));
 $ux_library_sub = trim(strip_tags($sysconf['library_subname'] ?? ''));
-if ($ux_library === '' || $ux_library === 'Senayan') $ux_library = 'SMPN 174 Jakarta';
+if ($ux_library === '' || $ux_library === 'Senayan') $ux_library = 'SDN 03 Jakarta';
 $ux_footer_name = preg_match('/(library|perpustakaan)/i', $ux_library) ? $ux_library : trim($ux_library . ' ' . __('Library'));
 // "SLiMS 9 (Bulian D Ace)" -> "SLiMS 9 Bulian"
 $ux_short_version = preg_match('/^(.+?)\s*\((\S+)/', SENAYAN_VERSION, $ux_m) ? $ux_m[1] . ' ' . $ux_m[2] : SENAYAN_VERSION;
@@ -197,7 +197,7 @@ if (!empty($sysconf['webicon']) && $ux_images->isExists($ux_icon_path = 'default
     $ux_icon_url = SWB . 'lib/minigalnano/createthumb.php?filename=images/' . $ux_icon_path . '&width=130';
 }
 
-// split "SMPN 174 Jakarta" into two lines like the design: "SMPN 174" / "JAKARTA LIBRARY"
+// split "SDN 03 Jakarta" into two lines like the design: "SDN 03" / "JAKARTA LIBRARY"
 $ux_brand_words = preg_split('/\s+/', $ux_library);
 $ux_brand_top = count($ux_brand_words) > 2 ? implode(' ', array_slice($ux_brand_words, 0, 2)) : $ux_library;
 $ux_brand_bottom = count($ux_brand_words) > 2 ? implode(' ', array_slice($ux_brand_words, 2)) . ' ' . __('Library') : ($ux_library_sub !== '' ? $ux_library_sub : __('Library'));
